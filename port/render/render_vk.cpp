@@ -87,7 +87,8 @@ static struct
 	VkImageView depthView;
 	Buffer vertices, uploads, backBuffer, shot;
 	Slot slots[SLOTS]; unsigned slot;
-	unsigned vertexCursor, vertexBase, vertexCount, uploadCursor;
+	unsigned vertexCursor, vertexBase, vertexCount;
+	unsigned uploadCursor[SLOTS], uploadUsed;	/* where the next rows go; what this recording took */
 
 	bool recording; Target* pass;	/* the pass being recorded */
 	VkPipeline boundPipeline; VkDescriptorSet boundSet; Push push; bool pushValid; VkRect2D boundScissor; bool scissorValid;
@@ -110,6 +111,8 @@ static struct
 } v;
 
 static struct { unsigned frames, draws, triangles, passes, uploads, uploadKB, submits, waitUS, acquireUS, longestUS; } s_stats;
+
+static struct { bool on; int logged, idle, done; Buffer buffer; } s_check;	/* see check() */
 
 static unsigned microseconds()
 {
@@ -392,7 +395,7 @@ static void begin_commands()
 	begin.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO; begin.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
 	VK(vkBeginCommandBuffer(s->cmd, &begin));
 	v.recording = true; v.pass = 0;
-	v.vertexCursor = v.uploadCursor = 0;
+	v.vertexCursor = v.uploadUsed = 0;
 	v.boundPipeline = 0; v.boundSet = 0; v.pushValid = v.scissorValid = false; v.boundVertices = ~0u;
 
 	if (v.backWanted == 1)
@@ -650,10 +653,77 @@ int Render_Init()
 
 	create_swapchain();
 	create_shaders();
+	if (FILE* f = fopen("render_check.txt", "rb")) { s_check.on = true; fclose(f); }
 	v.clearColor = v.clearDepth = true;
 	mark_dirty(0, 0, VRAM_WIDTH, VRAM_HEIGHT);
 	PsyX_Log_Info("[render] Vulkan renderer ready, %dx%d\n", RENDER_W, RENDER_H);
 	return 1;
+}
+
+/* ------------------------------------------------------------------- check */
+
+/* With a file render_check.txt beside the game: once uploads have stopped for a
+ * second, compares the GPU's VRAM with the CPU's outside the picture, logs what
+ * differs, sends that again, and saves the picture as check_N.ppm. */
+
+static void mark_dirty(int x, int y, int w, int h);
+
+static void read_image(Target* t)
+{
+	set_layout(t, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
+	VkBufferImageCopy region = {};
+	region.imageSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT; region.imageSubresource.layerCount = 1;
+	region.imageExtent.width = t->w; region.imageExtent.height = t->h; region.imageExtent.depth = 1;
+	vkCmdCopyImageToBuffer(cmd(), t->image, t->layout, s_check.buffer.buffer, 1, &region);
+	submit();
+	VK(vkQueueWaitIdle(v.queue));
+}
+
+static void check()
+{
+	if (!s_check.on || s_check.done >= 16 || ++s_check.idle != 25) return;
+	const int n = s_check.done++;
+	if (!s_check.buffer.map) create_buffer(&s_check.buffer, RENDER_W * RENDER_H * 4, VK_BUFFER_USAGE_TRANSFER_DST_BIT, true);
+	begin_commands();
+	read_image(&v.vram);
+	const RECT16& f = v.frameRect;
+	int blocks = 0, told = 0;
+	for (int y = 0; y < VRAM_HEIGHT; y += 8)
+		for (int x = 0; x < VRAM_WIDTH; x += 64)
+		{
+			int wrong = 0; unsigned gpu = 0, cpu = 0, px = 0, py = 0;
+			for (int j = y; j < y + 8; j++)
+				for (int i = x; i < x + 64; i++)
+				{
+					if (v.frameValid && i >= f.x && i < f.x + f.w && j >= f.y && j < f.y + f.h) continue;
+					const unsigned char* a = s_check.buffer.map + (j * VRAM_WIDTH + i) * 4;
+					const unsigned char* b = (const unsigned char*)&vram[j * VRAM_WIDTH + i];
+					if (a[0] == b[0] && a[1] == b[1]) continue;
+					if (!wrong++) { gpu = a[0] | a[1] << 8; cpu = b[0] | b[1] << 8; px = i; py = j; }
+				}
+			if (!wrong) continue;
+			blocks++;
+			if (told++ < 24) PsyX_Log_Info("[check] %d: %d wrong pixels in 64x8 at %d,%d, first %u,%u: GPU %04x, CPU %04x\n", n, wrong, x, y, px, py, gpu, cpu);
+			mark_dirty(x, y, 64, 8);
+		}
+	PsyX_Log_Info("[check] %d: %d blocks of 64x8 differ; picture at %d,%d %dx%d\n", n, blocks, f.x, f.y, f.w, f.h);
+
+	begin_commands();
+	read_image(&v.main);
+	char name[32];
+	sprintf(name, "check_%d.ppm", n);
+	if (FILE* file = fopen(name, "wb"))
+	{
+		static unsigned char row[RENDER_W * 3];
+		fprintf(file, "P6\n%d %d\n255\n", RENDER_W, RENDER_H);
+		for (int y = 0; y < RENDER_H; y++)
+		{
+			const unsigned char* p = s_check.buffer.map + y * RENDER_W * 4;
+			for (int x = 0; x < RENDER_W; x++, p += 4) { row[x * 3] = p[0]; row[x * 3 + 1] = p[1]; row[x * 3 + 2] = p[2]; }
+			fwrite(row, 1, sizeof(row), file);
+		}
+		fclose(file);
+	}
 }
 
 /* -------------------------------------------------------------------- VRAM */
@@ -713,9 +783,17 @@ void GR_UpdateVRAM()
 		/* Rows as a linear texture's, 4 KB aligned, for the same reason. */
 		const unsigned pitch = (w + 63) & ~63, bytes = (pitch * h * 4 + 4095) & ~4095;
 		begin_commands();
-		if (v.uploadCursor + bytes > UPLOAD_BYTES) { submit(); begin_commands(); }
-		const unsigned offset = v.slot * UPLOAD_BYTES + v.uploadCursor;
-		v.uploadCursor += bytes;
+		/* Round the slot's rows rather than from their start each time: the console's
+		 * GPU may still have in its texture cache what was last read at an address. */
+		unsigned skipped = v.uploadCursor[v.slot] + bytes > UPLOAD_BYTES ? UPLOAD_BYTES - v.uploadCursor[v.slot] : 0;
+		if (v.uploadUsed + skipped + bytes > UPLOAD_BYTES)
+		{
+			submit(); begin_commands();
+			skipped = v.uploadCursor[v.slot] + bytes > UPLOAD_BYTES ? UPLOAD_BYTES - v.uploadCursor[v.slot] : 0;
+		}
+		if (skipped) v.uploadCursor[v.slot] = 0;
+		const unsigned offset = v.slot * UPLOAD_BYTES + v.uploadCursor[v.slot];
+		v.uploadCursor[v.slot] += bytes; v.uploadUsed += skipped + bytes;
 
 		static unsigned row[VRAM_WIDTH];
 		for (unsigned y = 0; y < h; y++)
@@ -732,6 +810,8 @@ void GR_UpdateVRAM()
 		region.imageOffset.x = r.x0; region.imageOffset.y = r.y0;
 		region.imageExtent.width = w; region.imageExtent.height = h; region.imageExtent.depth = 1;
 		vkCmdCopyBufferToImage(cmd(), v.uploads.buffer, v.vram.image, v.vram.layout, 1, &region);
+		if (s_check.on && s_check.logged++ < 400) PsyX_Log_Info("[check] upload %d,%d %ux%u from %x\n", r.x0, r.y0, w, h, offset);
+		s_check.idle = 0;
 		s_stats.uploads++; s_stats.uploadKB += bytes / 1024;
 	}
 	v.dirtyCount = 0;
@@ -1033,6 +1113,7 @@ int Render_EndScene()
 	draw_quad(&v.swap[index], 0, 0, RENDER_W, RENDER_H, &v.main, 0, 0, RENDER_W, RENDER_H, SHADER_COPY);
 	present(&v.swap[index], index);
 	log_stats();
+	check();
 	return 1;
 }
 
