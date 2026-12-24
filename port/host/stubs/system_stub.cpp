@@ -10,10 +10,13 @@
 #include "psx/types.h"
 #include "psx/libgte.h"
 #include "psx/libgpu.h"
+#include "psx/libpad.h"
+#include <string.h>
 #include "PsyX/PsyX_public.h"
 #include "PsyX/PsyX_globals.h"
 #include "../pad/PsyX_pad.h"
 #include "SDL.h"
+#include "trace.h"
 
 PsyXControllerMapping g_cfg_controllerMapping;
 PsyXKeyboardMapping g_cfg_keyboardMapping;
@@ -27,9 +30,23 @@ int g_vmode = -1;
 extern void (*vsync_callback)(void);
 static int s_vblanks;
 
+static u_char* s_pad;
+
 static void tick(int n)
 {
-	while (n-- > 0) { s_vblanks++; if (vsync_callback) vsync_callback(); }
+	while (n-- > 0)
+	{
+		s_vblanks++;
+		if (s_pad)
+		{
+			unsigned b = ~trace_pad(s_vblanks);
+			PADRAW* pad = (PADRAW*)s_pad;
+			pad->status = 0; pad->id = 0x73;
+			pad->buttons[0] = b >> 8; pad->buttons[1] = b;
+			memset(pad->analog, 128, 4);
+		}
+		if (vsync_callback) vsync_callback();
+	}
 }
 
 /* Raw return addresses; resolve them with addr2line -Cfie <binary>. */
@@ -39,9 +56,18 @@ static void crash_handler(int sig, siginfo_t* info, void* context)
 	void* data = info->si_addr;
 	fprintf(stderr, "[host] signal %d at vblank %d, address %p\n", sig, s_vblanks, data);
 #ifdef __powerpc__
-	/* unwinding may fail: give the instruction and link register first */
+	/* backtrace() fails under qemu: follow the stack back chain */
 	unsigned long* regs = ((ucontext_t*)context)->uc_mcontext.uc_regs->gregs;
-	fprintf(stderr, "[host] registers, backtrace: 0x%lx 0x%lx\n", regs[32], regs[36]);
+	fprintf(stderr, "[host] stack, backtrace: 0x%lx 0x%lx", regs[32], regs[36]);
+	unsigned long* sp = (unsigned long*)regs[1];
+	for (int i = 0; i < 24 && sp && *sp > (unsigned long)sp; i++)
+	{
+		sp = (unsigned long*)*sp;
+		fprintf(stderr, " 0x%lx", sp[1]);
+	}
+	fprintf(stderr, "\n");
+	fflush(stderr);
+	_exit(128 + sig);
 #endif
 	int n = backtrace(frames, 32);
 	fprintf(stderr, "[host] stack, backtrace:");
@@ -67,6 +93,7 @@ LOGGER(PsyX_Log_Error, "error")
 void PsyX_Initialise(char* name, int, int, int)
 {
 	printf("[host] %s, headless\n", name);
+	trace_init();
 	struct sigaction action = {};
 	action.sa_sigaction = crash_handler;
 	action.sa_flags = SA_SIGINFO;
@@ -91,10 +118,10 @@ int PsyX_Sys_SetVMode(int mode) { int old = g_vmode; g_vmode = mode; return old;
 int PsyX_Sys_GetVBlankCount() { tick(1); return s_vblanks; }
 }
 
-/* No controller yet: scripted input comes with the trace comparison. */
-void PsyX_Pad_InitPad(int, u_char*) {}
+/* Only port 1, connected when HOST_PAD is set. */
+void PsyX_Pad_InitPad(int port, u_char* data) { if (port == 0 && getenv("HOST_PAD")) s_pad = data; }
 void PsyX_Pad_Vibrate(int, int, unsigned char*, int) {}
-int PsyX_Pad_GetStatus(int, int) { return 0; }
+int PsyX_Pad_GetStatus(int port, int slot) { return s_pad && port == 0 && slot == 0; }
 
 int SDL_ShowSimpleMessageBox(Uint32, const char* title, const char* message, SDL_Window*)
 {

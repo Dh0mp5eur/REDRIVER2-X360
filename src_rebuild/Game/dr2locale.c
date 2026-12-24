@@ -58,7 +58,7 @@ int InitStringMng()
 		
 		Loadfile("GFX\\FONT2.FNT", file);
 
-		nchars = *(int *)file;
+		nchars = GetLE32(file);
 		file += sizeof(int);
 
 		// skip character info
