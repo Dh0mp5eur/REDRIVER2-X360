@@ -28,7 +28,6 @@
 #include "SDL.h"
 #include "../render/render.h"
 
-PsyXControllerMapping g_cfg_controllerMapping;
 PsyXKeyboardMapping g_cfg_keyboardMapping;
 int g_cfg_controllerToSlotMapping[2] = { -1, -1 };
 GameOnTextInputHandler g_cfg_gameOnTextInput;
@@ -228,7 +227,20 @@ static bool same_name(const char* a, const char* b)
 	return !*a && !*b;
 }
 
-/* With no config.ini the defaults are all 0: fall back on config.ini's own. */
+/* What config.ini doesn't set (it has no section for the menus): as in PsyCross. */
+enum { AXIS = CONTROLLER_MAP_FLAG_AXIS };
+static PsyXControllerMapping default_mapping()
+{
+	PsyXControllerMapping m = {};
+	m.gc_cross = 0; m.gc_circle = 1; m.gc_square = 2; m.gc_triangle = 3;
+	m.gc_select = 4; m.gc_start = 6; m.gc_l3 = 7; m.gc_r3 = 8; m.gc_l1 = 9; m.gc_r1 = 10;
+	m.gc_dpad_up = 11; m.gc_dpad_down = 12; m.gc_dpad_left = 13; m.gc_dpad_right = 14;
+	m.gc_axis_left_x = 0 | AXIS; m.gc_axis_left_y = 1 | AXIS; m.gc_axis_right_x = 2 | AXIS; m.gc_axis_right_y = 3 | AXIS;
+	m.gc_l2 = 4 | AXIS; m.gc_r2 = 5 | AXIS;
+	return m;
+}
+PsyXControllerMapping g_cfg_controllerMapping = default_mapping();
+
 int PsyX_LookupGameControllerMapping(const char* str, int def)
 {
 	if (!str) return def;
@@ -241,7 +253,7 @@ int PsyX_LookupGameControllerMapping(const char* str, int def)
 }
 
 static u_char* s_pads[2];
-static bool s_connected[2];
+static bool s_connected[2], s_told[2];
 
 static int control(const INPUT_GAMEPAD& p, int map)
 {
@@ -269,10 +281,17 @@ static u_char stick(int value)
 
 void PsyX_UpdateInput(void)
 {
+	/* The first two controllers connected, whichever quarter of the ring is lit. */
+	unsigned user = 0;
 	for (int i = 0; i < 2; i++)
 	{
 		INPUT_STATE state = {};
-		s_connected[i] = XamInputGetState(i, 0, &state) == ERROR_SUCCESS;
+		s_connected[i] = false;
+		while (!s_connected[i] && user < 4) s_connected[i] = XamInputGetState(user++, 0, &state) == ERROR_SUCCESS;
+		if (!s_connected[i]) memset(&state, 0, sizeof(state));
+		if (s_connected[i] != s_told[i])
+			PsyX_Log_Info("[pad] player %d: %s %u\n", i + 1, s_connected[i] ? "controller" : "none, asked up to", user - 1);
+		s_told[i] = s_connected[i];
 		if (!s_pads[i]) continue;
 		PADRAW* pad = (PADRAW*)s_pads[i];
 		pad->status = i && !s_connected[i] ? 0xFF : 0;

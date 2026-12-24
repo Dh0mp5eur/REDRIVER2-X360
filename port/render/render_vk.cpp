@@ -87,8 +87,7 @@ static struct
 	VkImageView depthView;
 	Buffer vertices, uploads, backBuffer, shot;
 	Slot slots[SLOTS]; unsigned slot;
-	unsigned vertexCursor, vertexBase, vertexCount;
-	unsigned uploadCursor[SLOTS], uploadUsed;	/* where the next rows go; what this recording took */
+	unsigned vertexCursor, vertexBase, vertexCount, uploadCursor;
 
 	bool recording; Target* pass;	/* the pass being recorded */
 	VkPipeline boundPipeline; VkDescriptorSet boundSet; Push push; bool pushValid; VkRect2D boundScissor; bool scissorValid;
@@ -395,7 +394,7 @@ static void begin_commands()
 	begin.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO; begin.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
 	VK(vkBeginCommandBuffer(s->cmd, &begin));
 	v.recording = true; v.pass = 0;
-	v.vertexCursor = v.uploadUsed = 0;
+	v.vertexCursor = v.uploadCursor = 0;
 	v.boundPipeline = 0; v.boundSet = 0; v.pushValid = v.scissorValid = false; v.boundVertices = ~0u;
 
 	if (v.backWanted == 1)
@@ -779,21 +778,16 @@ void GR_UpdateVRAM()
 		 * its CPU would do it, reading the image back at 40 MB/s. */
 		Rect r = v.dirty[i];
 		r.x0 &= ~7; r.y0 &= ~7; r.x1 = (r.x1 + 7) & ~7; r.y1 = (r.y1 + 7) & ~7;
+		/* At least 32 rows: Xenos reads a texture of 16 or fewer as if packed with its
+		 * mipmaps, 16 rows further on. A palette showed what came after it in memory. */
+		if (r.y1 - r.y0 < 32) { r.y0 &= ~31; r.y1 = (r.y1 + 31) & ~31; }
 		const unsigned w = r.x1 - r.x0, h = r.y1 - r.y0;
 		/* Rows as a linear texture's, 4 KB aligned, for the same reason. */
 		const unsigned pitch = (w + 63) & ~63, bytes = (pitch * h * 4 + 4095) & ~4095;
 		begin_commands();
-		/* Round the slot's rows rather than from their start each time: the console's
-		 * GPU may still have in its texture cache what was last read at an address. */
-		unsigned skipped = v.uploadCursor[v.slot] + bytes > UPLOAD_BYTES ? UPLOAD_BYTES - v.uploadCursor[v.slot] : 0;
-		if (v.uploadUsed + skipped + bytes > UPLOAD_BYTES)
-		{
-			submit(); begin_commands();
-			skipped = v.uploadCursor[v.slot] + bytes > UPLOAD_BYTES ? UPLOAD_BYTES - v.uploadCursor[v.slot] : 0;
-		}
-		if (skipped) v.uploadCursor[v.slot] = 0;
-		const unsigned offset = v.slot * UPLOAD_BYTES + v.uploadCursor[v.slot];
-		v.uploadCursor[v.slot] += bytes; v.uploadUsed += skipped + bytes;
+		if (v.uploadCursor + bytes > UPLOAD_BYTES) { submit(); begin_commands(); }
+		const unsigned offset = v.slot * UPLOAD_BYTES + v.uploadCursor;
+		v.uploadCursor += bytes;
 
 		static unsigned row[VRAM_WIDTH];
 		for (unsigned y = 0; y < h; y++)
