@@ -35,3 +35,15 @@ target_compile_options(redriver2-host PRIVATE
   -fno-strict-aliasing -fwrapv -fsigned-char -ffp-contract=off -fno-pie
   -funwind-tables -fasynchronous-unwind-tables)
 target_link_options(redriver2-host PRIVATE -static -no-pie)
+
+# GTE unit test, run on both targets by port/tests/run_tests.sh.
+add_executable(gte-test ${CMAKE_CURRENT_SOURCE_DIR}/../tests/gte_test.cpp
+  ${PSY}/src/gte/PsyX_GTE.cpp ${PSY}/src/gte/half_float.cpp
+  ${PSY}/src/psx/INLINE_C.C ${PSY}/src/psx/LIBGTE.C)
+set_source_files_properties(${PSY}/src/psx/INLINE_C.C ${PSY}/src/psx/LIBGTE.C
+  PROPERTIES LANGUAGE CXX)
+target_include_directories(gte-test PRIVATE ${PSY}/include ${PSY}/include/psx ${PSY}/src/psx)
+target_compile_options(gte-test PRIVATE
+  -x c++ -std=gnu++11 -O1 -g -fpermissive -w -fno-strict-aliasing -fwrapv
+  -fsigned-char -ffp-contract=off -fno-pie)
+target_link_options(gte-test PRIVATE -static -no-pie)
