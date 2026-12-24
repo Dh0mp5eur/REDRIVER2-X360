@@ -7,15 +7,16 @@
 #include <string.h>
 #include "trace.h"
 
+/* 1024x512 pixels, little-endian bytes on every host. */
+static unsigned char s_vram[512][2048];
+unsigned g_traceVRAM = TRACE_HASH_INIT;
+
+#ifndef HOST_GPU
 DISPENV currentDispEnv, activeDispEnv;
 DRAWENV activeDrawEnv;
 OT_TAG prim_terminator = { (uintptr_t)-1, 0 };
 int g_GPUDisabledState = 0;
 int g_splitIndex = 0;
-
-/* 1024x512 pixels, little-endian bytes on every host. */
-static unsigned char s_vram[512][2048];
-unsigned g_traceVRAM = TRACE_HASH_INIT;
 
 void ClearSplits() { g_splitIndex = 0; }
 void DrawAllSplits() {}
@@ -140,6 +141,45 @@ void ParsePrimitivesLinkedList(u_long* list, int single)
 	trace_frame();
 }
 
+#else
+/* HOST_GPU: PsyCross's own parser (PsyX_GPU.cpp); what it asks of the renderer is
+ * hashed: vertices, and each draw with its state. See port/tests/gpu.sh. */
+TextureID g_whiteTexture = 2, g_vramTexture = 1;
+int g_windowWidth = 1280, g_windowHeight = 720, g_dbg_wireframeMode, g_dbg_texturelessMode;
+
+static void trace_word(unsigned v) { for (int i = 0; i < 32; i += 8) trace_byte(v >> i); }
+static void trace_float(float f) { unsigned v; memcpy(&v, &f, 4); trace_word(v); }
+static void trace_rect(const RECT16* r) { trace_word(r->x); trace_word(r->y); trace_word(r->w); trace_word(r->h); }
+
+extern "C" {
+void GR_UpdateVertexBuffer(const GrVertex* v, int count)
+{
+	trace_dump("vertices %d\n", count);
+	for (int n = 0; n < count; n++, v++)
+	{
+		const float f[8] = { v->x, v->y, v->page, v->clut, v->z, v->scr_h, v->ofsX, v->ofsY };
+		for (int i = 0; i < 8; i++) trace_float(f[i]);
+		for (const u_char* b = &v->u; b < (const u_char*)(v + 1); b++) trace_byte(*b);
+		trace_dump("%d: %a %a page %a clut %a z %a %a ofs %a %a uv %d %d %d %d rgba %d %d %d %d tc %d %d\n", n, f[0], f[1], f[2], f[3],
+			f[4], f[5], f[6], f[7], v->u, v->v, v->bright, v->dither, v->r, v->g, v->b, v->a, v->tcx, v->tcy);
+	}
+}
+void GR_DrawTriangles(int start, int triangles)
+{
+	trace_word(start); trace_word(triangles); g_tracePrims += triangles;
+	trace_dump("draw %d %d\n", start, triangles);
+}
+void GR_SetTexture(TextureID texture, TexFormat format) { trace_word(texture); trace_word(format); trace_dump("texture %d %d\n", (int)texture, (int)format); }
+void GR_SetBlendMode(BlendMode mode) { trace_word(mode); trace_dump("blend %d\n", (int)mode); }
+void GR_SetStencilMode(int mode) { trace_word(mode); }
+void GR_SetupClipMode(const RECT16* r, int enable) { trace_rect(r); trace_word(enable); }
+void GR_SetOffscreenState(const RECT16* r, int enable) { trace_rect(r); trace_word(enable); }
+void GR_SetOverrideTextureSize(int, int) {}
+void GR_PushDebugLabel(const char*) {}
+void GR_PopDebugLabel() {}
+}
+#endif
+
 static int clip(int x, int y, int* w, int* h)
 {
 	if (x < 0 || y < 0 || x >= 1024 || y >= 512) return 0;
@@ -195,4 +235,4 @@ void GR_UpdateVRAM() {}
 TextureID GR_CreateRGBATexture(int, int, u_char*) { return 1; }
 }
 
-void FMV_main(struct RENDER_ARGS*) {}
+

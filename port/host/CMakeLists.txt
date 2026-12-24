@@ -4,37 +4,41 @@
 cmake_minimum_required(VERSION 3.25)
 project(redriver2_host C CXX)
 
-set(SRC ${CMAKE_CURRENT_SOURCE_DIR}/../../src_rebuild)
-set(PSY ${SRC}/PsyCross)
-
-file(GLOB_RECURSE GAME_SOURCES CONFIGURE_DEPENDS ${SRC}/Game/*.c)
-set(SOURCES
-  ${GAME_SOURCES}
-  ${SRC}/redriver2_psxpc.cpp
-  ${SRC}/utils/audio_source/snd_wav_cache.cpp ${SRC}/utils/audio_source/snd_wav_source.cpp
-  ${SRC}/utils/DebugOverlay.cpp
-  ${SRC}/utils/fs.cpp ${SRC}/utils/ini.c ${SRC}/utils/riff.cpp ${SRC}/utils/targa.cpp
-  ${PSY}/src/gte/PsyX_GTE.cpp ${PSY}/src/gte/half_float.cpp
-  ${PSY}/src/psx/ABS.C ${PSY}/src/psx/INLINE_C.C ${PSY}/src/psx/LIBAPI.C
-  ${PSY}/src/psx/LIBCD.C ${PSY}/src/psx/LIBETC.C ${PSY}/src/psx/LIBGPU.C
-  ${PSY}/src/psx/LIBGTE.C ${PSY}/src/psx/LIBMCRD.C ${PSY}/src/psx/LIBPAD.C
-  ${PSY}/src/psx/LIBSN.C ${PSY}/src/psx/LIBSPU.C)
+include(${CMAKE_CURRENT_SOURCE_DIR}/../sources.cmake)
 file(GLOB STUB_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/stubs/*.cpp)
+# HOST_VK: the console's renderer on a software Vulkan, to save pictures (port/render/shot.sh).
+option(HOST_VK "Draw with port/render on Vulkan" OFF)
+if(HOST_VK)
+  list(FILTER STUB_SOURCES EXCLUDE REGEX "video_stub")
+  list(APPEND STUB_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/../render/render_vk.cpp ${SHADER_DIR}/psx_shaders.c)
+endif()
+# HOST_GPU: PsyCross's primitive parser, its draws hashed in the trace (port/tests/gpu.sh).
+option(HOST_GPU "Trace what PsyX_GPU.cpp draws" OFF)
+if(HOST_VK OR HOST_GPU)
+  list(APPEND SOURCES ${PSY}/src/gpu/PsyX_GPU.cpp)
+endif()
 
-# The game is C compiled as C++ (as in premake5.lua).
 set_source_files_properties(${SOURCES} PROPERTIES LANGUAGE CXX)
 
 add_executable(redriver2-host ${SOURCES} ${STUB_SOURCES})
-target_include_directories(redriver2-host PRIVATE
-  ${CMAKE_CURRENT_SOURCE_DIR}/compat ${SRC}/Game ${SRC} ${PSY}/include ${PSY}/include/psx ${PSY}/src/psx)
-target_compile_definitions(redriver2-host PRIVATE
-  PAL_VERSION DEBUG_OPTIONS NO_HIRES_FONTS BUILD_CONFIGURATION_STRING="Host" NDEBUG)
-# -fsigned-char: PowerPC defaults to unsigned char, the PC game assumes signed.
-target_compile_options(redriver2-host PRIVATE
-  -x c++ -std=gnu++11 -O1 -g -fpermissive -w -include cstdarg
-  -fno-strict-aliasing -fwrapv -fsigned-char -ffp-contract=off -fno-pie
+target_include_directories(redriver2-host PRIVATE ${GAME_INCLUDES})
+target_compile_definitions(redriver2-host PRIVATE ${GAME_DEFINITIONS} BUILD_CONFIGURATION_STRING="Host")
+target_compile_options(redriver2-host PRIVATE ${GAME_OPTIONS} -O1 -fno-pie
   -funwind-tables -fasynchronous-unwind-tables)
-target_link_options(redriver2-host PRIVATE -static -no-pie)
+if(HOST_GPU)
+  target_compile_definitions(redriver2-host PRIVATE HOST_GPU)
+endif()
+if(HOST_VK)
+  target_compile_definitions(redriver2-host PRIVATE HOST_VK RENDERER_VK)
+  target_include_directories(redriver2-host PRIVATE ${SHADER_DIR} ${DEPS}/vulkan4xenon/include
+    ${DEPS}/vulkan4xenon/third_party/vulkan-headers/include)
+  set(LP ${DEPS}/lavapipe/root/usr/lib/i386-linux-gnu)
+  target_link_libraries(redriver2-host PRIVATE ${LP}/libvulkan.so.1)
+  target_link_options(redriver2-host PRIVATE -no-pie -Wl,--dynamic-linker=${LP}/ld-linux.so.2
+    -Wl,--disable-new-dtags,-rpath,${LP} -Wl,--allow-shlib-undefined)
+else()
+  target_link_options(redriver2-host PRIVATE -static -no-pie)
+endif()
 
 # GTE unit test, run on both targets by port/tests/run_tests.sh.
 add_executable(gte-test ${CMAKE_CURRENT_SOURCE_DIR}/../tests/gte_test.cpp

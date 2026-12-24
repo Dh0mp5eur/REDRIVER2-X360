@@ -3,6 +3,9 @@
  * HOST_DUMP=n       also list every primitive of frame n
  * HOST_PAD=seed     scripted pad: pseudo-random driving; from 100, also Start (pause)
  *                   and Select (map)
+ * HOST_KEYS="300:40 420:4000"  presses these buttons, in hexadecimal (see trace_pad),
+ *                   for 4 vblanks from each vblank given; needs HOST_PAD, whose own
+ *                   buttons it replaces
  * At the end, the replay, game and config saves go to <file>.{replay,game,config}. */
 #include "driver2.h"
 #include "C/camera.h"
@@ -49,6 +52,17 @@ unsigned trace_pad(int vblank)
 	/* PSX order: L2 R2 L1 R1 tri circ cross sq, sel L3 R3 start up right down left */
 	enum { CROSS = 0x40, SQUARE = 0x80, CIRCLE = 0x20, TRIANGLE = 0x10, UP = 0x1000, RIGHT = 0x2000, DOWN = 0x4000, LEFT = 0x8000, SELECT = 0x100, START = 0x800 };
 	if (!s_pad) return 0;
+	if (const char* p = getenv("HOST_KEYS"))
+	{
+		for (char* end; *p; p = end)
+		{
+			long at = strtol(p, &end, 10);
+			if (end == p || *end != ':') break;
+			unsigned keys = strtoul(end + 1, &end, 16);
+			if (vblank >= at && vblank < at + 4) return keys;
+		}
+		return 0;
+	}
 	unsigned r = (vblank / 48 + 1) * 2654435761u ^ (unsigned)s_pad * 40503u;
 	r ^= r >> 15; r *= 2246822519u; r ^= r >> 13;
 	unsigned b = (r & 15) < 11 ? CROSS : (r & 15) < 14 ? SQUARE : 0;

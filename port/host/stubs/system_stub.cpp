@@ -17,12 +17,22 @@
 #include "../pad/PsyX_pad.h"
 #include "SDL.h"
 #include "trace.h"
+#include "PsyX/PsyX_render.h"
+#ifdef HOST_VK
+#include "../../render/render.h"
+unsigned g_traceVRAM = TRACE_HASH_INIT;
+#endif
 
 PsyXControllerMapping g_cfg_controllerMapping;
 PsyXKeyboardMapping g_cfg_keyboardMapping;
 int g_cfg_controllerToSlotMapping[2] = { 0, -1 };
 GameOnTextInputHandler g_cfg_gameOnTextInput;
-int g_cfg_swapInterval = 1, g_cfg_pgxpZBuffer, g_cfg_bilinearFiltering, g_cfg_pgxpTextureCorrection;
+int g_cfg_swapInterval = 1;
+#ifdef HOST_GPU
+int g_cfg_pgxpZBuffer = 1, g_cfg_bilinearFiltering = 1, g_cfg_pgxpTextureCorrection = 1;	/* config.ini's */
+#elif !defined(HOST_VK)
+int g_cfg_pgxpZBuffer, g_cfg_bilinearFiltering, g_cfg_pgxpTextureCorrection;
+#endif
 GameDebugKeysHandlerFunc g_dbg_gameDebugKeys;
 GameDebugMouseHandlerFunc g_dbg_gameDebugMouse;
 int g_vmode = -1;
@@ -87,6 +97,7 @@ static void log_line(const char* level, const char* fmt, va_list ap)
 	void name(const char* fmt, ...) { va_list ap; va_start(ap, fmt); log_line(level, fmt, ap); va_end(ap); }
 
 extern "C" {
+LOGGER(PsyX_Log, "log")
 LOGGER(PsyX_Log_Info, "info")
 LOGGER(PsyX_Log_Warning, "warn")
 LOGGER(PsyX_Log_Error, "error")
@@ -95,6 +106,9 @@ void PsyX_Initialise(char* name, int, int, int)
 {
 	printf("[host] %s, headless\n", name);
 	trace_init();
+#ifdef HOST_VK
+	Render_Init();
+#endif
 	struct sigaction action = {};
 	action.sa_sigaction = crash_handler;
 	action.sa_flags = SA_SIGINFO;
@@ -102,15 +116,27 @@ void PsyX_Initialise(char* name, int, int, int)
 	for (unsigned i = 0; i < sizeof(signals) / sizeof(signals[0]); i++) sigaction(signals[i], &action, 0);
 }
 void PsyX_Shutdown(void) {}
+#ifdef HOST_VK
+void PsyX_GetScreenSize(int* w, int* h) { *w = g_windowWidth; *h = g_windowHeight; }
+#else
 void PsyX_GetScreenSize(int* w, int* h) { *w = 640; *h = 480; }
+#endif
 void PsyX_SetCursorPosition(int, int) {}
 void PsyX_SetCursorRelative(int) {}
+#ifdef HOST_VK
+void PsyX_EndScene(void) { if (Render_EndScene()) trace_frame(); tick(1); }
+#else
 char PsyX_BeginScene(void) { return 1; }
+#ifdef HOST_GPU
+void PsyX_EndScene(void) { PGXP_ClearCache(); trace_frame(); tick(1); }
+#else
 void PsyX_EndScene(void) { tick(1); }
+#endif
+void PsyX_GetPSXWidescreenMappedViewport(struct _RECT16* r) { r->x = 0; r->y = 0; r->w = 320; r->h = 256; }
+#endif
 void PsyX_UpdateInput(void) {}
 int PsyX_LookupKeyboardMapping(const char*, int def) { return def; }
 int PsyX_LookupGameControllerMapping(const char*, int def) { return def; }
-void PsyX_GetPSXWidescreenMappedViewport(struct _RECT16* r) { r->x = 0; r->y = 0; r->w = 320; r->h = 256; }
 void PsyX_WaitForTimestep(int count) { tick(count); }
 void PsyX_EnableSwapInterval(int) {}
 void PsyX_SetSwapInterval(int) {}
@@ -136,3 +162,5 @@ int SDL_LockMutex(SDL_mutex*) { return 0; }
 int SDL_UnlockMutex(SDL_mutex*) { return 0; }
 SDL_Thread* SDL_CreateThread(SDL_ThreadFunction, const char*, void*) { return 0; }
 void SDL_WaitThread(SDL_Thread*, int*) {}
+
+void FMV_main(struct RENDER_ARGS*) {}

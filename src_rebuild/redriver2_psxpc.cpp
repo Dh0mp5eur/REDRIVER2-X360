@@ -470,6 +470,10 @@ void SwitchMappings(int menu)
 	}
 }
 
+#ifdef __XSDK__
+extern "C" int Xenon_GameLanguage();	// port/xbox360/system_xenon.cpp
+#endif
+
 int main(int argc, char** argv)
 {
 	ini_t* config;
@@ -631,6 +635,12 @@ int main(int argc, char** argv)
 	g_dbg_gameDebugKeys = GameDebugKeys;
 	g_dbg_gameDebugMouse = FreeCameraMouseHandler;
 
+#endif
+
+#ifdef __XSDK__
+	// the console has a language of its own, and files rather than a disc image
+	gUserLanguage = Xenon_GameLanguage();
+	cdImageFileName = NULL;
 #endif
 
 	PsyX_Initialise("REDRIVER2", fullScreen ? screenWidth : windowWidth, fullScreen ? screenHeight : windowHeight, fullScreen);
