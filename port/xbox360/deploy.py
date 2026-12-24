@@ -2,20 +2,27 @@
 """Copy default.xex and the game data to the console over FTP, then check sizes.
 
 Usage: XBOX_HOST=<ip> XBOX_USER=<user> XBOX_PASS=<password> port/xbox360/deploy.py
-XBOX_DIR: folder on the console (/Hdd1/Driver2). Only missing files and files of
-another size are sent; default.xex is always sent. "deploy.py log" prints default.log.
+XBOX_DIR: folder on the console (/Hdd1/Jeux/Driver2). Only missing files and files of
+another size are sent; default.xex is always sent. "deploy.py log" prints default.log;
+"deploy.py new" creates the folder if the console lacks it.
 """
 import ftplib, os, sys
 
 repo = os.path.dirname(os.path.abspath(__file__)) + '/../..'
 run = repo + '/../game/run'
-base = os.environ.get('XBOX_DIR', '/Hdd1/Driver2')
+base = os.environ.get('XBOX_DIR', '/Hdd1/Jeux/Driver2')
 ftp = ftplib.FTP(os.environ['XBOX_HOST'], os.environ['XBOX_USER'], os.environ['XBOX_PASS'], timeout=30)
 
 if sys.argv[1:] == ['log']:
     ftp.cwd(base)
     ftp.retrbinary('RETR default.log', sys.stdout.buffer.write)
     sys.exit()
+
+if 'new' not in sys.argv[1:]:
+    try:
+        ftp.cwd(base)
+    except ftplib.error_perm:
+        sys.exit(f'no {base} on the console: set XBOX_DIR, or "deploy.py new" to create it')
 
 local = {}
 for d, _, files in os.walk(run):
