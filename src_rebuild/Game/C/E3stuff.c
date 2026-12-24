@@ -126,6 +126,7 @@ void FadeInHiresScreen(char *filename)
 	PutDrawEnv(&draw);
 
 	LoadfileSeg(filename, (char*)_overlay_buffer, 20, 0x4ff80);
+	SwapLE16(_overlay_buffer, 0x4ff80 / 2);
 	LoadClut((u_long*)_overlay_buffer, 640, 511);
 
 	DrawSync(0);
@@ -255,6 +256,7 @@ void ShowBonusGallery()
 			sprintf(filename, "GFX\\GAL\\IMG%d.TIM", currentImage-1);
 		
 		LoadfileSeg(filename, (char*)_other_buffer, 20, 0x4ff80);
+		SwapLE16(_other_buffer, 0x4ff80 / 2);
 		LoadClut((u_long*)_other_buffer, 640, 511);
 
 		DrawSync(0);

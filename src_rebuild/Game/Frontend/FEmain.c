@@ -28,7 +28,9 @@
 #include "../utils/targa.h"
 #include "../utils/hqfont.h"
 
+#ifndef NO_HIRES_FONTS
 #define HIRES_FONTS
+#endif
 
 struct FEFONT_QUAD
 {

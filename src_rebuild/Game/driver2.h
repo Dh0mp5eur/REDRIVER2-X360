@@ -2,6 +2,7 @@
 #define DRIVER2_H
 
 #include <types.h>
+#include "C/dr2endian.h"
 #include <libcd.h>
 #include <libgte.h>
 #include <libgpu.h>

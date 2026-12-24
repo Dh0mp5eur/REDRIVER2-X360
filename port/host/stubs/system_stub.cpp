@@ -64,6 +64,7 @@ void PsyX_Initialise(char* name, int, int, int)
 	signal(SIGFPE, crash_handler);
 	signal(SIGILL, crash_handler);
 	signal(SIGABRT, crash_handler);
+	signal(SIGTERM, crash_handler); // timeout: shows where it was stuck
 }
 void PsyX_Shutdown(void) {}
 void PsyX_GetScreenSize(int* w, int* h) { *w = 640; *h = 480; }

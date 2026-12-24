@@ -11,7 +11,9 @@ extern int gShowMap;
 #include "../utils/targa.h"
 #include "../utils/hqfont.h"
 
+#ifndef NO_HIRES_FONTS
 #define HIRES_FONTS
+#endif
 
 struct FONT_QUAD
 {
@@ -459,6 +461,7 @@ void LoadFont(char *buffer)
 
 	Loadfile("GFX\\FONT2.FNT",file);
 
+	SwapLE32(file, 1);
 	nchars = *(int *)file;
 	file += sizeof(int);
 
@@ -474,6 +477,9 @@ void LoadFont(char *buffer)
 
 	clut = (ushort*)file;
 	pclut = clut;
+
+	SwapLE16(clut, 16);
+	SwapLE16(file + 32, 64 * 46);
 
 	for (i = 0; i < 16; i++)
 		*pclut++ &= ~0x8000;
