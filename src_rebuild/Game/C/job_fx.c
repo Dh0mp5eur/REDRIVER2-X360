@@ -226,10 +226,10 @@ void DrawExplosion(int time, VECTOR position, int hscale, int rscale)
 	MATRIX workmatrix;
 	int z;
 
-	u0 = *(ushort*)&smoke_texture.coords.u0 + 0x200 | *(ushort*)&smoke_texture.clutid << 0x10;
-	u1 = *(ushort*)&smoke_texture.coords.u1 + 0x200 | (*(ushort*)&smoke_texture.tpageid | 0x20) << 0x10;
-	u2 = *(ushort*)&smoke_texture.coords.u2 - 0x800;
-	u3 = *(ushort*)&smoke_texture.coords.u3 - 0x800;
+	u0 = GetLE16(&smoke_texture.coords.u0) + 0x200 | *(ushort*)&smoke_texture.clutid << 0x10;
+	u1 = GetLE16(&smoke_texture.coords.u1) + 0x200 | (*(ushort*)&smoke_texture.tpageid | 0x20) << 0x10;
+	u2 = GetLE16(&smoke_texture.coords.u2) - 0x800;
+	u3 = GetLE16(&smoke_texture.coords.u3) - 0x800;
 
 	v.vx = position.vx - camera_position.vx;
 	v.vy = position.vy - camera_position.vy;
@@ -271,8 +271,8 @@ void DrawExplosion(int time, VECTOR position, int hscale, int rscale)
 			gte_ldv3(&src[0], &src[1], &src[2]);
 			gte_rtpt();
 
-			*(u_int*)&poly[0].r0 = rgb;
-			*(u_int*)&poly[1].r0 = rgb;
+			SetLE32(&poly[0].r0, rgb);
+			SetLE32(&poly[1].r0, rgb);
 
 			setPolyFT4(&poly[0]);
 			setSemiTrans(&poly[0], 1);
@@ -291,15 +291,15 @@ void DrawExplosion(int time, VECTOR position, int hscale, int rscale)
 				gte_ldv3(&src[3], &src[4], &src[5]);
 				gte_rtpt();
 
-				*(u_int*)&poly[0].u0 = u0;
-				*(u_int*)&poly[0].u1 = u1;
-				*(u_int*)&poly[0].u2 = u2;
-				*(u_int*)&poly[0].u3 = u3;
+				SetPrimUV(&poly[0].u0, u0);
+				SetPrimUV(&poly[0].u1, u1);
+				SetPrimUV(&poly[0].u2, u2);
+				SetPrimUV(&poly[0].u3, u3);
 
-				*(u_int*)&poly[1].u0 = u0;
-				*(u_int*)&poly[1].u1 = u1;
-				*(u_int*)&poly[1].u2 = u2;
-				*(u_int*)&poly[1].u3 = u3;
+				SetPrimUV(&poly[1].u0, u0);
+				SetPrimUV(&poly[1].u1, u1);
+				SetPrimUV(&poly[1].u2, u2);
+				SetPrimUV(&poly[1].u3, u3);
 
 				setPolyFT4(poly);
 				setSemiTrans(poly, 1);
@@ -354,8 +354,8 @@ void DrawExplosion(int time, VECTOR position, int hscale, int rscale)
 
 			gte_rtpt();
 
-			*(u_int *)&poly[1].r0 = rgb;
-			*(u_int *)&poly[0].r0 = rgb;
+			SetLE32(&poly[1].r0, rgb);
+			SetLE32(&poly[0].r0, rgb);
 
 			gte_stsxy3(&poly[0].x0, &poly[0].x1, &poly[0].x2);
 
@@ -368,14 +368,14 @@ void DrawExplosion(int time, VECTOR position, int hscale, int rscale)
 				gte_ldv3(&src[3], &src[4], &src[5]);
 				gte_rtpt();
 
-				*(u_int *)&poly[0].u0 = u0;
-				*(u_int *)&poly[0].u1 = u1;
-				*(u_int *)&poly[0].u2 = u2;
-				*(u_int *)&poly[0].u3 = u3;
-				*(u_int *)&poly[1].u0 = u0;
-				*(u_int *)&poly[1].u1 = u1;
-				*(u_int *)&poly[1].u2 = u2;
-				*(u_int *)&poly[1].u3 = u3;
+				SetPrimUV(&poly[0].u0, u0);
+				SetPrimUV(&poly[0].u1, u1);
+				SetPrimUV(&poly[0].u2, u2);
+				SetPrimUV(&poly[0].u3, u3);
+				SetPrimUV(&poly[1].u0, u0);
+				SetPrimUV(&poly[1].u1, u1);
+				SetPrimUV(&poly[1].u2, u2);
+				SetPrimUV(&poly[1].u3, u3);
 
 				setPolyFT4(poly);
 				setSemiTrans(poly, 1);

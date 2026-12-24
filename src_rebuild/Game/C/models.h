@@ -25,6 +25,19 @@ extern int num_models_in_pack;
 extern int CleanSpooledModelSlots();
 extern void ProcessModel(int modelIdx);
 
+// [A] converts little-endian model in place
+extern void SwapModelHeader(MODEL* model);
+extern void SwapModelData(MODEL* model, int hasOwnData);
+
+// damaged car models only have vertices, their other blocks are not in the file
+#define SwapDamagedModelData(model)	SwapLE16((char*)(model) + (model)->vertices, (model)->num_vertices * 4)
+
+inline void SwapModel(MODEL* model)
+{
+	SwapModelHeader(model);
+	SwapModelData(model, model->instance_number == -1);
+}
+
 extern void ProcessMDSLump(char *lump_file, int lump_size); // 0x00064CFC
 
 extern int ProcessCarModelLump(char *lump_ptr, int lump_size); // 0x00064E6C

@@ -91,6 +91,10 @@ extern int gNumRaceTrackLaps;
 
 extern void InitialiseMissionDefaults(); // 0x0006084C
 
+// [A] mission files are little-endian
+#define SwapMissionHeader(header)	SwapLEFields(header, 1, "iiiiiiiii hh i iiii iii iiiiii iiiii iiii")
+extern void SwapMissionTargets(MS_TARGET* target, int count);
+
 extern void LoadMission(int missionnum); // 0x00060A74
 
 extern void HandleMission(); // 0x00061274

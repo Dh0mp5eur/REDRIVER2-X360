@@ -13,6 +13,9 @@ struct CUTSCENE_HEADER
 	CUTSCENE_INFO data[15];
 };
 
+// [A] file is little-endian
+#define SwapCutsceneHeader(header)	{ SwapLE32(&(header)->maxsize, 1); SwapLE16((header)->data, 15 * 2); }
+
 extern int NumCutsceneStreams;
 extern int gSkipInGameCutscene;
 extern int gInGameCutsceneID;

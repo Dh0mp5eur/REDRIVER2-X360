@@ -183,10 +183,10 @@ void UnpackRNC(char* src, char* dest)
 {
     RNCheader* hdr = (RNCheader*)src;
 
-    int method = testRNC(hdr->identifier);
+    int method = testRNC(GetLE32(&hdr->identifier));
 
     if (method == 2)
-        RNCunpack2((unsigned char*)src + RNC_HEADER_LENGTH, hdr->packSize, (unsigned char*)dest, hdr->unpackSize);
+        RNCunpack2((unsigned char*)src + RNC_HEADER_LENGTH, GetLE32(&hdr->packSize), (unsigned char*)dest, GetLE32(&hdr->unpackSize));
     else
         printError("UnpackRNC error - unsupported method %d\n", method);
 }

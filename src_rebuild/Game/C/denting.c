@@ -424,7 +424,7 @@ void ProcessDentLump(char *lump_ptr, int lump_size)
 
 		if (model != -1) 
 		{
-			offset = *(int *)(lump_ptr + model * 4);
+			offset = GetLE32(lump_ptr + model * 4);
 			mem = (u_char*)lump_ptr;
 #if USE_PC_FILESYSTEM
 			if (gContentOverride)

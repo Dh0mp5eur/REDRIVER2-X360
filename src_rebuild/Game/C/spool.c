@@ -320,6 +320,13 @@ void InitCdIcon(void)
 	ushort* palette;
 	RECT16 rect;
 
+	static int iconSwapped = 0;
+
+	if (iconSwapped)
+		SwapLE16(cd_icon, 288);	// [A] back to native
+
+	iconSwapped = 1;
+
 	palette = cd_icon + 10;
 
 	for (int i = 0; i < 14; i++)
@@ -337,6 +344,8 @@ void InitCdIcon(void)
 
 	cd_icon[24] |= 0x8000;
 	cd_icon[25] |= 0x8000;
+
+	SwapLE16(cd_icon, 288);	// [A] VRAM data is little-endian
 
 	LoadImage(&rect, (u_long*)(cd_icon + 24));
 
@@ -456,7 +465,7 @@ int tsetinfo[32];
 void SendTPage(void)
 {
 	unsigned char old;
-	u_int*clutptr;
+	u_short* clutptr;
 	int slot;
 	int npalettes;
 	int tpage2send;
@@ -474,7 +483,7 @@ void SendTPage(void)
 		// Send palettes
 		if (slot != tpageloaded[tpage2send] - 1)
 		{
-			npalettes = *(int *)(model_spool_buffer + 0xE000);
+			npalettes = GetLE32(model_spool_buffer + 0xE000);
 
 			tpage.w = 64;
 			tpage.h = 64;
@@ -490,15 +499,17 @@ void SendTPage(void)
 
 			LoadImage(&cluts, (u_long*)(model_spool_buffer + 0xE000 + 4));
 
-			clutptr = (u_int*)(texture_cluts[tpage2send]);
+			clutptr = texture_cluts[tpage2send];
 			i = 0;
 
 			while (i < npalettes)
 			{
-				clutptr[0] = getClut(cluts.x + 16, cluts.y) << 0x10 | getClut(cluts.x, cluts.y);
-				clutptr[1] = getClut(cluts.x + 48, cluts.y) << 0x10 | getClut(cluts.x + 32, cluts.y);
+				clutptr[0] = getClut(cluts.x, cluts.y);
+				clutptr[1] = getClut(cluts.x + 16, cluts.y);
+				clutptr[2] = getClut(cluts.x + 32, cluts.y);
+				clutptr[3] = getClut(cluts.x + 48, cluts.y);
 
-				clutptr += 2;
+				clutptr += 4;
 
 				cluts.y++;
 
@@ -641,7 +652,9 @@ void init_spooled_models(void)
 	addr = model_spool_buffer;
 	models_ready = 0;
 
+	SwapLE16(newmodels, 1);
 	nmodels = *newmodels;
+	SwapLE16(newmodels + 1, nmodels);
 
 	SPOOL_INFO("loading %d model slots\n", nmodels);
 
@@ -651,8 +664,9 @@ void init_spooled_models(void)
 	{
 		model_number = new_model_numbers[i];
 
-		size = *(int *)addr;
+		size = GetLE32(addr);
 		model = (MODEL *)(addr + 4);
+		SwapModel(model);
 
 		modelpointers[model_number] = model;
 		pLodModels[model_number] = model;
@@ -854,7 +868,7 @@ void ClearRegion(int target_region)
 
 inline int _getIntAdv(char** ptr)
 {
-	int value = *(int*)*ptr;
+	int value = GetLE32(*ptr);
 	*ptr += 4;
 	return value;
 }
@@ -893,10 +907,13 @@ void ProcessSpoolInfoLump(char *lump_ptr, int lump_size)
 
 	NumAreas = getIntAdv(ptr);
 	AreaData = (AreaDataStr *)ptr; 
+	SwapLEFields(AreaData, NumAreas, "hhhh bbbb bbbb");
 	ptr += sizeof(AreaDataStr) * NumAreas;
 
 	AreaTPages = (unsigned char *)ptr;
 	ptr += NumAreas * 16;
+
+	SwapLE32(ptr, 12);
 
 	// get the pointers
 	int* slots_add = (int *)ptr;
@@ -934,10 +951,12 @@ void ProcessSpoolInfoLump(char *lump_ptr, int lump_size)
 
 	int num_of_regions = getIntAdv(ptr);
 	spoolinfo_offsets = (ushort*)ptr;
+	SwapLE16(spoolinfo_offsets, num_of_regions);
 	ptr += sizeof(ushort) * num_of_regions;
 
 	int spoolinfo_size = getIntAdv(ptr);
 	RegionSpoolInfo = ptr;
+	SwapLEFields(RegionSpoolInfo, spoolinfo_size / sizeof(Spool), "h bbbbbbbbbb");
 
 	// [A] bug fix for VEGAS. This doesn't happen in OpenDriverEngine since region loading is better
 	if (GameLevel == 2)
@@ -1392,6 +1411,35 @@ void unpack_cellpointers(int region_to_unpack, int target_barrel_region, char* c
 	}
 }
 
+// [A] converts region that has been loaded by LoadRegionData.
+// Alpha 1.6 demo levels are not supported on big-endian machines.
+static void SwapRegion(SPL_REGIONINFO* region)
+{
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
+	int target = region->target_barrel_region;
+	Spool* spoolptr = (Spool*)(RegionSpoolInfo + spoolinfo_offsets[region->region_to_unpack]);
+	char* pvs = PVS_Buffers[target];
+
+	SwapLE32(region->cell_addr, 2);
+	SwapLE16(region->cell_addr + 8, spoolptr->cell_data_size[1] * (CDSECTOR_SIZE / 2) - 4);
+	SwapLE16(cells + cell_slots_add[target], spoolptr->cell_data_size[0] * (CDSECTOR_SIZE / 2));
+	SwapLE16(cell_objects + num_straddlers + cell_objects_add[target], spoolptr->cell_data_size[2] * (CDSECTOR_SIZE / 2));
+
+	SwapLE32(pvs - 4, 1);
+
+	// road map: 4 offsets, surface grid, planes, BSP indices, BSP nodes
+	char* roadMap = pvs + *(int*)(pvs - 4);
+	ushort* offsets = (ushort*)roadMap;
+	char* end = pvs - 4 + spoolptr->roadm_size * CDSECTOR_SIZE;
+
+	SwapLE16(offsets, 4);
+	SwapLE16(offsets + 4, (offsets[1] - 8) / 2);
+	SwapLEFields(roadMap + offsets[1], (offsets[2] - offsets[1]) / sizeof(sdPlane), "hhhh i");
+	SwapLE16(roadMap + offsets[2], (offsets[3] - offsets[2]) / 2);
+	SwapLE32(roadMap + offsets[3], (end - (roadMap + offsets[3])) / 4);
+#endif
+}
+
 // [D] [T]
 void GotRegion(void)
 {
@@ -1399,6 +1447,8 @@ void GotRegion(void)
 	SPL_REGIONINFO* spool;
 
 	spool = &spool_regioninfo[spool_regionpos];
+
+	SwapRegion(spool);
 
 	unpack_cellpointers(spool->region_to_unpack, spool->target_barrel_region, spool->cell_addr);
 
@@ -1761,12 +1811,16 @@ void CleanModelSpooled(void)
 	while (loadaddr < (int*)(specLoadBuffer + CDSECTOR_SIZE))
 		*modelMemory++ = *loadaddr++;
 
+	if (specBlocksToLoad == lastCleanBlock-1)
+		SwapModelHeader(gCarCleanModelPtr[SPECIAL_CAR_SLOT]);
+
 	polyBlock = GET_RELOC_MODEL_DATA(int, gCarCleanModelPtr[SPECIAL_CAR_SLOT], poly_block);
 
 	if (specBlocksToLoad == 0 || modelMemory > polyBlock)
 	{		
 		specBlocksToLoad = 0;
 		modelMemory = polyBlock;
+		SwapModelData(gCarCleanModelPtr[SPECIAL_CAR_SLOT], 1);
 
 #if MODEL_RELOCATE_POINTERS
 		gCarCleanModelPtr[SPECIAL_CAR_SLOT]->vertices += (int)gCarCleanModelPtr[SPECIAL_CAR_SLOT];
@@ -1803,12 +1857,16 @@ void DamagedModelSpooled(void)
 	while (loadaddr < (int*)(specLoadBuffer + CDSECTOR_SIZE))
 		*modelMemory++ = *loadaddr++;
 
+	if (specBlocksToLoad == lengthDamBlock-1)
+		SwapModelHeader(gCarDamModelPtr[SPECIAL_CAR_SLOT]);
+
 	polyBlock = GET_RELOC_MODEL_DATA(int, gCarDamModelPtr[SPECIAL_CAR_SLOT], poly_block);
 
 	if (specBlocksToLoad == 0 || modelMemory > polyBlock)
 	{		
 		specBlocksToLoad = 0;
 		modelMemory = polyBlock;
+		SwapDamagedModelData(gCarDamModelPtr[SPECIAL_CAR_SLOT]);
 
 #if MODEL_RELOCATE_POINTERS
 		gCarDamModelPtr[SPECIAL_CAR_SLOT]->vertices += (int)gCarDamModelPtr[SPECIAL_CAR_SLOT];
@@ -1843,12 +1901,16 @@ void LowModelSpooled(void)
 	while (loadaddr < (int*)(specLoadBuffer + CDSECTOR_SIZE))
 		*modelMemory++ = *loadaddr++;
 
+	if (specBlocksToLoad == lengthLowBlock - 1)
+		SwapModelHeader(gCarLowModelPtr[SPECIAL_CAR_SLOT]);
+
 	polyBlock = GET_RELOC_MODEL_DATA(int, gCarLowModelPtr[SPECIAL_CAR_SLOT], poly_block);
 
 	if (specBlocksToLoad == 0 || modelMemory > polyBlock)
 	{
 		specBlocksToLoad = 0;
 		modelMemory = polyBlock;
+		SwapModelData(gCarLowModelPtr[SPECIAL_CAR_SLOT], 1);
 
 #if MODEL_RELOCATE_POINTERS
 		gCarLowModelPtr[SPECIAL_CAR_SLOT]->vertices += (int)gCarLowModelPtr[SPECIAL_CAR_SLOT];
@@ -1876,6 +1938,8 @@ void CleanSpooled(void)
 	{
 		int lastDamBlock;
 		int lastLowBlock;
+
+		SwapLE32(specmallocptr, 3);
 
 		// [A] for readability sake
 		int cleanModelOfs = ((int *)specmallocptr)[0];
@@ -1953,6 +2017,8 @@ void CleanSpooled(void)
 	{
 		specBlocksToLoad = 0;
 		model = (MODEL*)(specmallocptr + sizeof(int) * 3);
+		SwapModelHeader(model);
+		SwapModelData(model, 1);
 
 		whichCP = baseSpecCP;
 		buildNewCarFromModel(SPECIAL_CAR_SLOT, 1, (char*)model, model);
@@ -1978,6 +2044,8 @@ void LowSpooled(void)
 	if (specBlocksToLoad == 0) 
 	{
 		model = (MODEL *)(specmallocptr + lowOffset);
+		SwapModelHeader(model);
+		SwapModelData(model, 1);
 		buildNewCarFromModel(SPECIAL_CAR_SLOT, 0, (char*)model, model);
 
 #if MODEL_RELOCATE_POINTERS

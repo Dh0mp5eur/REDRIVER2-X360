@@ -400,6 +400,7 @@ void ProcessOverlayLump(char *lump_ptr, int lump_size)
 
 	MapBitMaps = D_MALLOC(lump_size);
 	memcpy((u_char*)MapBitMaps, (u_char*)lump_ptr, lump_size);
+	SwapLE16(MapBitMaps, 256);	// tile offsets
 
 	D_MALLOC_END();
 

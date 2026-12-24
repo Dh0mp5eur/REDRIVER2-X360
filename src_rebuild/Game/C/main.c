@@ -191,8 +191,8 @@ void ProcessLumps(char* lump_ptr, int lump_size)
 
 	quit = 0;
 	do {
-		lump_type = *(int*)lump_ptr;
-		seg_size = *(int*)(lump_ptr + 4);
+		lump_type = GetLE32(lump_ptr);
+		seg_size = GetLE32(lump_ptr + 4);
 		ptr = (int*)(lump_ptr + 8);
 
 		if (lump_type == LUMP_LOWDETAILTABLE)

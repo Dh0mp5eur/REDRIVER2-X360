@@ -73,7 +73,10 @@ void InitDrivingGames(void)
 			sprintf(filename, "TRAILS\\TRAIL.%d", gCurrentMissionNumber);
 
 			if (FileExists(filename) != 0)
+			{
 				Loadfile(filename, (char*)gTrailblazerData);
+				SwapLEFields(gTrailblazerData, 100, "ii hh");
+			}
 		}
 	}
 

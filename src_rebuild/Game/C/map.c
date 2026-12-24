@@ -74,6 +74,7 @@ void InitCellData(void)
 void ProcessMapLump(char* lump_ptr, int lump_size)
 {
 	memcpy((u_char*)&cell_header, (u_char*)lump_ptr, sizeof(OUT_CELL_FILE_HEADER));
+	SwapLE32(&cell_header, sizeof(OUT_CELL_FILE_HEADER) / 4);
 
 	cells_across = cell_header.cells_across;
 	cells_down = cell_header.cells_down;
@@ -110,16 +111,18 @@ void ProcessMapLump(char* lump_ptr, int lump_size)
 
 	lump_ptr += sizeof(OUT_CELL_FILE_HEADER);
 
-	num_straddlers = *(int*)lump_ptr;
+	num_straddlers = GetLE32(lump_ptr);
 
 	InitCellData();
 	memcpy((u_char*)cell_objects, (u_char*)lump_ptr + 4, num_straddlers * sizeof(PACKED_CELL_OBJECT));
+	SwapLE16(cell_objects, num_straddlers * 4);
 }
 
 
 // [D] [T]
 void NewProcessRoadMapLump(ROAD_MAP_LUMP_DATA *pRoadMapLumpData, char *pLumpFile)
 {
+	SwapLE32(pLumpFile, 2);
 	Getlong((char*)&pRoadMapLumpData->width, pLumpFile);
 	Getlong((char*)&pRoadMapLumpData->height, pLumpFile + 4);
 
@@ -503,7 +506,7 @@ void PVSDecode(char *output, u_char *celldata, ushort sz, int havanaCorruptCellB
 
 	// decode byte-swapped array
 	for (i = 0; i < sz; i++)
-		((ushort*)nybblearray)[i] = M_SHRT_2(celldata[i], celldata[i] >> 4) & 0xf0f;
+		SetLE16(nybblearray + i * 2, M_SHRT_2(celldata[i], celldata[i] >> 4) & 0xf0f);
 
 	pixelIndex = 0;
 	symIndex = 0;

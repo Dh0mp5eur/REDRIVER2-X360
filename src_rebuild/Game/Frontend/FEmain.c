@@ -1321,6 +1321,7 @@ void LoadFrontendScreens(int full)
 			for (int j = 0; j < PsxScreens[i].numButtons; j++)
 			{
 				memcpy((u_char*)&PsxScreens[i].buttons[j], (u_char*)ptr, sizeof(PSXBUTTON));
+				SwapLEFields(&PsxScreens[i].buttons[j], 1, "hhhh bbbb i hh ii");
 				ptr += sizeof(PSXBUTTON);
 			}
 		}
@@ -1388,6 +1389,7 @@ void LoadFrontendScreens(int full)
 	{
 		Loadfile("DATA\\FEFONT.BNK", (char*)_other_buffer);
 		memcpy((u_char*)&feFont, (u_char*)_other_buffer, sizeof(feFont));
+		SwapLE32(&feFont.NumFonts, 1);
 	}
 }
 

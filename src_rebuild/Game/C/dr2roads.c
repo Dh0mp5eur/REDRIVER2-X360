@@ -168,7 +168,9 @@ int GetLaneByPositionOnRoad(DRIVER2_ROAD_INFO* roadInfo, VECTOR* pos)
 // [D] [T]
 void ProcessStraightsDriver2Lump(char *lump_file, int lump_size)
 {
+	SwapLE32(lump_file, 1);
 	Getlong((char *)&NumDriver2Straights, lump_file);
+	SwapLEFields(lump_file + 4, NumDriver2Straights, "ii hhh hhhh bbbb bb");
 	Driver2StraightsPtr = (DRIVER2_STRAIGHT *)(lump_file + 4);
 
 	// [A] patch Chicago & Vegas roads
@@ -216,7 +218,9 @@ void ProcessStraightsDriver2Lump(char *lump_file, int lump_size)
 // [D] [T]
 void ProcessCurvesDriver2Lump(char *lump_file, int lump_size)
 {
+	SwapLE32(lump_file, 1);
 	Getlong((char *)&NumDriver2Curves, lump_file);
+	SwapLEFields(lump_file + 4, NumDriver2Curves, "ii hh hhhh hh bbbb");
 	Driver2CurvesPtr = (DRIVER2_CURVE *)(lump_file + 4);
 }
 
@@ -228,7 +232,9 @@ void ProcessJunctionsDriver2Lump(char *lump_file, int lump_size, int fix)
 	OLD_DRIVER2_JUNCTION *old;
 	int i;
 
+	SwapLE32(lump_file, 1);
 	Getlong((char *)&NumDriver2Junctions, lump_file);
+	SwapLEFields(lump_file + 4, NumDriver2Junctions, fix ? "ii hhh hhhh h" : "hhhh i");
 
 	p = (DRIVER2_JUNCTION *)(lump_file + 4);
 	Driver2JunctionsPtr = p;
@@ -314,7 +320,12 @@ short* sdGetBSP(sdNode *node, XYPAIR *pos)
 			node += node->n.offset;
 	} 
 
+	// the caller wants the low half of the value
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
+	return (short *)node + 1;
+#else
 	return (short *)node;
+#endif
 }
 
 int sdLevel = 0; // pathfinding value

@@ -106,6 +106,59 @@ void InitPadRecording(void)
 }
 
 
+// [A]
+void SwapReplay(char* buffer, int hasParameters, int toLE)
+{
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
+	REPLAY_SAVE_HEADER* header = (REPLAY_SAVE_HEADER*)buffer;
+	u_int magic = header->magic;
+	int stored = header->HaveStoredData;
+
+	if (!toLE)
+	{
+		magic = GetLE32(&magic);
+		stored = GetLE32(&stored);
+	}
+
+	if (magic != DRIVER2_REPLAY_MAGIC && magic != REDRIVER2_CHASE_MAGIC)
+		return;
+
+	SwapLEFields(header, 1, "i bbbbbbbb " LAYOUT_MISSION_DATA "bbbb ii i i iiiiii");
+
+	char* pt = (char*)(header + 1);
+
+	for (int i = 0; i < header->NumReplayStreams; i++)
+	{
+		REPLAY_STREAM_HEADER* sheader = (REPLAY_STREAM_HEADER*)pt;
+		int size = toLE ? sheader->Size : GetLE32(&sheader->Size);
+
+		SwapLEFields(sheader, 1, "bbbb hh iii i iiiiii ii");
+		pt += sizeof(REPLAY_STREAM_HEADER) + ((size + sizeof(PADRECORD)) & -4);
+	}
+
+	if (hasParameters)
+	{
+		SwapLEFields(pt, 1, "i iii h bb");
+		pt += sizeof(REPLAY_PARAMETER_BLOCK);
+
+		SwapLE16(pt, MAX_REPLAY_WAYPOINTS * 2);
+		pt += sizeof(SXYPAIR) * MAX_REPLAY_WAYPOINTS;
+	}
+
+	if (magic != REDRIVER2_CHASE_MAGIC)
+	{
+		SwapLEFields(pt, MAX_REPLAY_CAMERAS, "iii hhhh i hhhh bbbb");
+		pt += sizeof(PLAYBACKCAMERA) * MAX_REPLAY_CAMERAS;
+	}
+
+	SwapLEFields(pt, MAX_REPLAY_PINGS, "hbb");
+	pt += sizeof(PING_PACKET) * MAX_REPLAY_PINGS;
+
+	if (stored == 0x91827364)
+		SwapLEFields(pt, 1, LAYOUT_MISSION_DATA);
+#endif
+}
+
 // [D] [T]
 int SaveReplayToBuffer(char *buffer)
 {
@@ -177,6 +230,8 @@ int SaveReplayToBuffer(char *buffer)
 		memcpy((u_char*)pt, (u_char*)&MissionStartData, sizeof(MISSION_DATA));
 	}
 
+	SwapReplayToLE(buffer, 1);
+
 #ifdef PSX
 	return 0x3644;		// size?
 #else
@@ -192,6 +247,7 @@ int LoadReplayFromBuffer(char *buffer)
 
 	char* pt = buffer;
 
+	SwapReplayFromLE(buffer, 1);
 	header = (REPLAY_SAVE_HEADER*)pt;
 
 	if (header->magic != DRIVER2_REPLAY_MAGIC)

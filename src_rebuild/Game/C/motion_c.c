@@ -458,6 +458,7 @@ void ProcessMotionLump(char* lump_ptr, int lump_size)
 		D_MALLOC_END();
 
 		memcpy((u_char*)MotionCaptureData[ThisMotion], (u_char*)lump_ptr, size);
+		SwapLE16(MotionCaptureData[ThisMotion], size / 2);	// 16 bit values only
 
 		ThisMotion++;
 	}

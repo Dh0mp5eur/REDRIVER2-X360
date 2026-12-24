@@ -171,10 +171,17 @@ typedef struct _sdPlane
 
 struct sdNodePACKED
 {
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
+	int node : 1;
+	int offset : 8;
+	int dist : 12;
+	int angle : 11;
+#else
 	int angle : 11;
 	int dist : 12;
 	int offset : 8;
 	int node : 1;
+#endif
 };
 
 typedef union _sdNode
@@ -793,6 +800,14 @@ typedef struct _TARGET
 
 static_assert(sizeof(MS_TARGET) == 64, "MS_TARGET size is not correct");
 
+// [A] file layouts for SwapLEFields
+#define LAYOUT_CAR_COSMETICS	(sizeof(CAR_COSMETICS) / 2)		// 16 bit fields only
+#define LAYOUT_MISSION_DATA		"hh iii i h hhhhhh bb " \
+								"bbbb h hhhhhh h iii  bbbb h hhhhhh h iii  bbbb h hhhhhh h iii " \
+								"bbbb h hhhhhh h iii  bbbb h hhhhhh h iii  bbbb h hhhhhh h iii "
+
+static_assert(sizeof(MISSION_DATA) == 36 + 32 * 6, "MISSION_DATA size is not correct");
+
 //---------------------------------------------------------------------------------------
 
 enum FAIL_REASON
@@ -1008,6 +1023,24 @@ typedef struct __horninfo
 
 struct ACTIVE_CHEATS
 {
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
+	u_char cheat8 : 1;
+	u_char cheat7 : 1;
+	u_char cheat6 : 1;
+	u_char cheat5 : 1;
+	u_char cheat4 : 1;
+	u_char cheat3 : 1;
+	u_char cheat2 : 1;
+	u_char cheat1 : 1;
+	u_char cheat16 : 1;
+	u_char cheat15 : 1;
+	u_char cheat14 : 1;
+	u_char cheat13 : 1;
+	u_char cheat12 : 1;
+	u_char cheat11 : 1;
+	u_char cheat10 : 1;
+	u_char cheat9 : 1;
+#else
 	u_char cheat1 : 1;
 	u_char cheat2 : 1;
 	u_char cheat3 : 1;
@@ -1024,6 +1057,7 @@ struct ACTIVE_CHEATS
 	u_char cheat14 : 1;
 	u_char cheat15 : 1;
 	u_char cheat16 : 1;
+#endif
 	u_char reserved1;
 	u_char reserved2;
 };

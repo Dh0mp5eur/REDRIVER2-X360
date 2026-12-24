@@ -3064,10 +3064,10 @@ void DisplayDebris(DEBRIS *debris, char type)
 				else
 					uVar3 = debris->rgb.b << 0x10 | debris->rgb.g << 8 | 0x3c000000 | debris->rgb.r;
 
-				*(u_int *)&poly1->r0 = uVar3;
-				*(u_int *)&poly1->r2 = uVar3;
-				*(u_int *)&poly1->r1 = uVar3 + 0x202020;
-				*(u_int *)&poly1->r3 = uVar3 + 0x303030;
+				SetLE32(&poly1->r0, uVar3);
+				SetLE32(&poly1->r2, uVar3);
+				SetLE32(&poly1->r1, uVar3 + 0x202020);
+				SetLE32(&poly1->r3, uVar3 + 0x303030);
 
 				setPolyGT4(poly1);
 				addPrim(current->ot + (z >> 3), poly1);
@@ -3743,9 +3743,9 @@ void DrawRainDrops(void)
 		gte_ldv0(&v);
 		gte_rtps();
 
-		*(u_int *)&poly->r2 = col;
-		*(u_int *)&poly->r1 = col;
-		*(u_int *)&poly->r0 = 0;
+		SetLE32(&poly->r2, col);
+		SetLE32(&poly->r1, col);
+		SetLE32(&poly->r0, 0);
 
 		setPolyGT3(poly);
 		setSemiTrans(poly, 1);

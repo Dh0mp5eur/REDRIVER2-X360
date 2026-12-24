@@ -530,7 +530,7 @@ void DrawLensFlare(void)
 
 			do
 			{
-				if (*pwBuffer == 0xFFFF || *pwBuffer == 0x7fff)
+				if (GetLE16(pwBuffer) == 0xFFFF || GetLE16(pwBuffer) == 0x7fff)
 					flare_col++;
 
 				bufferX++;

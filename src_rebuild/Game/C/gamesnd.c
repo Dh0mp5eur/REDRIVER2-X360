@@ -151,7 +151,10 @@ void LoadBankFromLump(int bank, int lump)
 	name = "SOUND\\VOICES2.BLK";
 
 	if (blockLimit[1] == 0)
+	{
 		LoadfileSeg(name, (char*)blockLimit, 0, sizeof(blockLimit));
+		SwapLE32(blockLimit, 73);
+	}
 
 	size = blockLimit[lump + 1] - blockLimit[lump];
 	if(size <= 0)
@@ -1779,6 +1782,7 @@ void InitMusic(int musicnum)
 
 	current_music_id = musicnum;
 	LoadfileSeg(name, (char*)musicpos, musicnum * 8, sizeof(musicpos));
+	SwapLE32(musicpos, 3);
 
 	D_MALLOC_BEGIN()
 

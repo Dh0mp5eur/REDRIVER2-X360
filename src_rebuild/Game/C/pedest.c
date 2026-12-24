@@ -2521,6 +2521,7 @@ void CalculatePedestrianInterest(LPPEDESTRIAN pPed)
 // [D] [T]
 void ProcessChairLump(char* lump_file, int lump_size)
 {
+	SwapLEFields(lump_file, lump_size / sizeof(SEATED_PEDESTRIANS), "ii h bb");
 	seated_pedestrian = (SEATEDPTR)lump_file;
 }
 

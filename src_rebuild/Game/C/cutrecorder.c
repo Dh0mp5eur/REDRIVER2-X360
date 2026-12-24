@@ -296,6 +296,7 @@ int LoadCutsceneAsReplay(int subindex)
 	if (FileExists(filename))
 	{
 		LoadfileSeg(filename, (char*)&header, 0, sizeof(CUTSCENE_HEADER));
+		SwapCutsceneHeader(&header);
 
 		if (header.data[subindex].offset != 0xffff)
 		{
@@ -303,6 +304,7 @@ int LoadCutsceneAsReplay(int subindex)
 			size = header.data[subindex].size;
 
 			LoadfileSeg(filename, (char*)_other_buffer, offset, size);
+			SwapReplayFromLE((char*)_other_buffer, 0);
 
 			int result = CutRec_LoadCutsceneAsReplayFromBuffer((char*)_other_buffer);
 
@@ -501,6 +503,7 @@ int CutRec_InitMission(char* filename)
 		return 0;
 	
 	LoadfileSeg(filename, (char*)&header, gCutsceneAsReplay * 4, 4);
+	SwapLE32(&header, 1);
 
 	if (header == 0)
 		return 0;
@@ -509,6 +512,7 @@ int CutRec_InitMission(char* filename)
 	MS_MISSION missionTempHeader;
 
 	LoadfileSeg(filename, (char*)&missionTempHeader, header & 0x7ffff, sizeof(MS_MISSION));
+	SwapMissionHeader(&missionTempHeader);
 
 	memcpy((u_char*)MissionHeader->residentModels, (u_char*)missionTempHeader.residentModels, sizeof(missionTempHeader.residentModels));
 	MissionHeader->time = missionTempHeader.time;
@@ -713,6 +717,8 @@ int CutRec_SaveReplayToBuffer(char* buffer)
 		header->HaveStoredData = 0x91827364;	// -0x6e7d8c9c
 		memcpy((u_char*)pt, (u_char*)&MissionStartData, sizeof(MISSION_DATA));
 	}
+
+	SwapReplayToLE(buffer, 0);
 
 	return pt - buffer;
 }

@@ -402,6 +402,20 @@ void SetupResidentModels()
 	}
 }
 
+// [A] converts targets loaded from file
+void SwapMissionTargets(MS_TARGET* target, int count)
+{
+	for (; count > 0; count--, target++)
+	{
+		SwapLE32(&target->type, 1);
+
+		if (target->type == Target_MultiCar)
+			SwapLEFields(target->multiCar, 5, "ii bb h");
+		else
+			SwapLE32(&target->s, 15);
+	}
+}
+
 // [D] [T]
 void LoadMission(int missionnum)
 {
@@ -435,6 +449,7 @@ void LoadMission(int missionnum)
 			return;
 
 		LoadfileSeg(filename, (char*)&header, missionnum * 4, sizeof(int));
+		SwapLE32(&header, 1);
 		offset = header & 0x7ffff;
 		length = header >> 19;
 	}
@@ -458,6 +473,7 @@ void LoadMission(int missionnum)
 	}
 	
 	LoadfileSeg(filename, (char *)MissionLoadAddress, offset, sizeof(MS_MISSION));
+	SwapMissionHeader(MissionLoadAddress);
 
 	MissionHeader = MissionLoadAddress;
 	MissionTargets = (MS_TARGET *)((char*)MissionLoadAddress + MissionLoadAddress->size);
@@ -470,6 +486,7 @@ void LoadMission(int missionnum)
 		loadsize = length;
 
 	missionSize = LoadfileSeg(filename, (char *)MissionLoadAddress, offset, loadsize);
+	SwapMissionHeader(MissionLoadAddress);
 
 	// check if mission header itself valid
 	if (MissionHeader->id != MISSION_IDENT)
@@ -483,6 +500,9 @@ void LoadMission(int missionnum)
 		Mission.active = 0;
 		return;
 	}
+
+	SwapMissionTargets(MissionTargets, MAX_MISSION_TARGETS);
+	SwapLE32(MissionScript, MissionHeader->strings);
 
 	MissionHeader->id = 0;
 
@@ -661,6 +681,10 @@ void LoadMission(int missionnum)
 		{
 			rinfo = (ROUTE_INFO *)(MissionStrings + MissionHeader->route);
 
+			SwapLE32(&rinfo->nJunctions, 1);
+			SwapLE32(rinfo->data, rinfo->nJunctions);
+			SwapLE32(&rinfo->parameters, sizeof(LEAD_PARAMETERS) / sizeof(int));
+
 			// store route info
 			NumTempJunctions = rinfo->nJunctions;
 			memcpy((u_char*)Driver2TempJunctionsPtr, (u_char*)rinfo->data, NumTempJunctions << 2);
@@ -705,6 +729,7 @@ void LoadMission(int missionnum)
 	if (FileExists(filename))
 	{
 		LoadfileSeg(filename, (char*)(MissionTargets + 4), 0, 640);
+		SwapMissionTargets(MissionTargets + 4, 640 / sizeof(MS_TARGET));
 	}
 
 	PreProcessTargets();

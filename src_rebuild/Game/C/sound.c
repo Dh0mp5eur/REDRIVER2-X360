@@ -943,11 +943,12 @@ int LoadSoundBank(char *address, int length, int bank)
 
 	spuaddress = bankaddr[bank];
 
-	num_samples = *(int *)address;
+	num_samples = GetLE32(address);
 	slength = num_samples * sizeof(SAMPLE_DATA) + sizeof(int);
 
 	// copy sample info
 	memcpy((u_char*)samples[bank], (u_char*)(address + sizeof(int)), num_samples * sizeof(SAMPLE_DATA));
+	SwapLE32(samples[bank], num_samples * sizeof(SAMPLE_DATA) / 4);
 
 	// transfer sample data
 	SpuSetTransferMode(SPU_TRANSFER_BY_DMA);
@@ -1023,10 +1024,11 @@ int LoadSoundBankDynamic(char *address, int length, int dbank)
 		lsbTabs.append = 1;
 	}
 
-	num_samples = *(int *)address;
+	num_samples = GetLE32(address);
 	slength = num_samples * sizeof(SAMPLE_DATA) + sizeof(int);
 
 	memcpy((u_char*)(samples[dbank] + lsbTabs.count[dbank]), (u_char*)(address + sizeof(int)), num_samples * sizeof(SAMPLE_DATA));
+	SwapLE32(samples[dbank] + lsbTabs.count[dbank], num_samples * sizeof(SAMPLE_DATA) / 4);
 
 	SpuSetTransferMode(SPU_TRANSFER_BY_DMA);
 

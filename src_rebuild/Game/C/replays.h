@@ -21,6 +21,12 @@ extern PLAYBACKCAMERA *PlaybackCamera;
 
 extern void InitPadRecording(); // 0x0001A09C
 
+// [A] converts replay in place; files are little-endian.
+// Attract and user replays have parameters and waypoints, cutscenes do not.
+extern void SwapReplay(char* buffer, int hasParameters, int toLE);
+#define SwapReplayFromLE(buffer, hasParameters)		SwapReplay(buffer, hasParameters, 0)
+#define SwapReplayToLE(buffer, hasParameters)		SwapReplay(buffer, hasParameters, 1)
+
 extern int SaveReplayToBuffer(char *buffer); // 0x0001A234
 extern int LoadReplayFromBuffer(char *buffer); // 0x0001A798
 

@@ -40,6 +40,7 @@ void LoadCustomCarCosmetics(CAR_COSMETICS* dest, int modelNumber)
 	}
 
 	LoadfileSeg(filename, (char*)dest, 0, sizeof(CAR_COSMETICS));
+	SwapLE16(dest, LAYOUT_CAR_COSMETICS);
 }
 #endif
 
@@ -66,8 +67,9 @@ void ProcessCosmeticsLump(char *lump_ptr, int lump_size)
 
 		if (model != -1) 
 		{
-			offset = *(int*)(lump_ptr + model * sizeof(int));
+			offset = GetLE32(lump_ptr + model * sizeof(int));
 			car_cosmetics[i] = *(CAR_COSMETICS*)((u_char*)lump_ptr + offset);
+			SwapLE16(&car_cosmetics[i], LAYOUT_CAR_COSMETICS);
 
 #if USE_PC_FILESYSTEM
 			if(gContentOverride)
@@ -83,8 +85,9 @@ void ProcessCosmeticsLump(char *lump_ptr, int lump_size)
 	{
 		model = 8 + i;
 
-		offset = *(int*)(lump_ptr + model * sizeof(int));
+		offset = GetLE32(lump_ptr + model * sizeof(int));
 		levelSpecCosmetics[i] = *(CAR_COSMETICS*)((u_char*)lump_ptr + offset);
+		SwapLE16(&levelSpecCosmetics[i], LAYOUT_CAR_COSMETICS);
 	}
 #endif
 }

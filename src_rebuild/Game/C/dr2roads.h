@@ -18,7 +18,7 @@
 
 // $DEPRECATED: as it's used to detect lane direction, use ROAD_LANE_DIR instead
 #define IS_NARROW_ROAD(rd) \
-	((*(ushort*)&(rd)->NumLanes & 0xFFFF) == 0xFF01)
+	((u_char)(rd)->NumLanes == 0x01 && (u_char)(rd)->LaneDirs == 0xFF)
 
 // those macros can be applied to straights and junctions
 #define ROAD_IS_AI_LANE(rd, lane)			((u_char)(rd)->AILanes >> ((lane) / 2) & 1U)	// lane AI driveable flag

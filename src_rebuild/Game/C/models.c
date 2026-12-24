@@ -97,6 +97,54 @@ void ProcessModel(int modelIdx)
 		litSprites[modelIdx >> 5] |= 1 << (modelIdx & 31);
 }
 
+// [A]
+void SwapModelHeader(MODEL* model)
+{
+	SwapLEFields(model, 1, "hhh bb hhhh iiiii");
+}
+
+// [A] Model layout, checked on every PAL level: header, optional 32 bit words
+// (tile types), then vertices, collision boxes and normals in any order (all of
+// them 16 bit, except box count), then polygons (bytes only).
+// Point normals can also follow the polygons.
+// Instances ("hasOwnData" is 0) use the data of their parent.
+void SwapModelData(MODEL* model, int hasOwnData)
+{
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
+	char* base = (char*)model;
+	int first = model->poly_block;
+
+	if (hasOwnData)
+	{
+		first = MIN(first, model->vertices);
+		first = MIN(first, model->normals);
+		first = MIN(first, model->point_normals);
+
+		if (model->collision_block > 0)
+			first = MIN(first, model->collision_block);
+	}
+
+	SwapLE32(model + 1, (first - (int)sizeof(MODEL)) / 4);
+
+	if (!hasOwnData)
+		return;
+
+	if (model->collision_block > 0)
+	{
+		int box = model->collision_block;
+
+		SwapLE16(base + first, (box - first) / 2);
+		SwapLE32(base + box, 1);
+		first = box + sizeof(int);
+	}
+
+	SwapLE16(base + first, (model->poly_block - first) / 2);
+
+	if (model->point_normals > model->poly_block)
+		SwapLE16(base + model->point_normals, model->num_point_normals * 4);
+#endif
+}
+
 // [D] [T]
 void ProcessMDSLump(char *lump_file, int lump_size)
 {
@@ -107,7 +155,7 @@ void ProcessMDSLump(char *lump_file, int lump_size)
 	int i, size;
 	int litModel;
 
-	modelAmts = *(int *)lump_file;
+	modelAmts = GetLE32(lump_file);
 	mdsfile = (lump_file + 4);
 	num_models_in_pack = modelAmts;
 
@@ -124,7 +172,7 @@ void ProcessMDSLump(char *lump_file, int lump_size)
 
 	for (i = 0; i < modelAmts; i++)
 	{
-		size = *(int*)mdsfile;
+		size = GetLE32(mdsfile);
 		mdsfile += sizeof(int);
 
 		if (size)
@@ -135,6 +183,7 @@ void ProcessMDSLump(char *lump_file, int lump_size)
 			model = (MODEL*)mdsfile;
 			modelpointers[i] = model;
 
+			SwapModel(model);
 			ProcessModel(i);
 		}
 
@@ -231,6 +280,31 @@ int ProcessCarModelLump(char *lump_ptr, int lump_size)
 
 	models_offset = lump_ptr + 4 + 160;	// also skip model count
 	offsets = (int*)(lump_ptr + 100);
+
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
+	// [A] three offsets per car: clean, damaged, low detail
+	int* modelOffsets = (int*)(lump_ptr + 4);
+	SwapLE32(modelOffsets, 40);
+
+	for (i = 0; i < 13 * 3; i++)
+	{
+		int j;
+
+		// models can be shared between cars
+		for (j = 0; j < i && modelOffsets[j] != modelOffsets[i]; j++) {}
+
+		if (modelOffsets[i] != -1 && j == i)
+		{
+			model = (MODEL*)(models_offset + modelOffsets[i]);
+			SwapModelHeader(model);
+
+			if (i % 3 == 1)
+				SwapDamagedModelData(model);
+			else
+				SwapModelData(model, 1);
+		}
+	}
+#endif
 
 	// compute special memory requirement for spooling
 	for (i = 8; i < 13; i++)

@@ -684,7 +684,7 @@ void ConvertPolygonTypes(MODEL* model, _pct* pc)
 		// also precalculate normal index
 		if (ptype != 21 && (polys->th & 0x80) == 0)
 		{
-			polys->th = normalIndex(srcVerts, *(u_int*)&polys->v0);
+			polys->th = normalIndex(srcVerts, GetLE32(&polys->v0));
 		}
 		polys = (PL_POLYFT4*)((char*)polys + pc->polySizes[ptype]);
 	}
@@ -746,7 +746,7 @@ void PlotBuildingModel(MODEL* model, int rot, _pct* pc)
 			prims = (POLY_FT4*)pc->primptr;
 
 			setPolyFT4(prims);
-			*(u_int*)&prims->r0 = pc->colour;
+			SetLE32(&prims->r0, pc->colour);
 
 			// retrieve first three verts
 			gte_stsxy3(&prims->x0, &prims->x1, &prims->x2);
@@ -880,7 +880,7 @@ void PlotBuildingModelSubdivNxN(MODEL* model, int rot, _pct* pc, int n)
 				prims = (POLY_FT4*)pc->primptr;
 
 				setPolyFT4(prims);
-				*(u_int*)&prims->r0 = pc->colour;
+				SetLE32(&prims->r0, pc->colour);
 
 				// retrieve first three verts
 				gte_stsxy3(&prims->x0, &prims->x1, &prims->x2);
@@ -1135,7 +1135,7 @@ void PlotModelSubdivNxN(MODEL* model, int rot, _pct* pc, int n)
 				prims = (POLY_FT4*)pc->primptr;
 
 				setPolyFT4(prims);
-				*(u_int*)&prims->r0 = pc->colour;
+				SetLE32(&prims->r0, pc->colour);
 
 				// retrieve first three verts
 				gte_stsxy3(&prims->x0, &prims->x1, &prims->x2);
@@ -1576,9 +1576,9 @@ void GetDLightLevel(SVECTOR* position, u_int* inOutColor)
 	int dx, dy, dz, dist, light;
 	u_int lightR, lightG, lightB;
 
-	lightR = (*inOutColor & 255);
-	lightG = (*inOutColor >> 8 & 255);
-	lightB = (*inOutColor >> 16 & 255);
+	lightR = (GetLE32(inOutColor) & 255);
+	lightG = (GetLE32(inOutColor) >> 8 & 255);
+	lightB = (GetLE32(inOutColor) >> 16 & 255);
 
 	for (int i = 0; i < gNumDlights; i++)
 	{
@@ -1604,7 +1604,7 @@ void GetDLightLevel(SVECTOR* position, u_int* inOutColor)
 		lightB += pLight->color.b * light >> 13;
 	}
 
-	*inOutColor = MIN(lightB, 255) << 16 | MIN(lightG, 255) << 8 | MIN(lightR, 255) | (*inOutColor & 0xFF000000);
+	SetLE32(inOutColor, MIN(lightB, 255) << 16 | MIN(lightG, 255) << 8 | MIN(lightR, 255) | (GetLE32(inOutColor) & 0xFF000000));
 }
 
 #endif // DYNAMIC_LIGHTING

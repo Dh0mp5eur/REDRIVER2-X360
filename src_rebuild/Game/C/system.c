@@ -915,6 +915,7 @@ void SetCityType(CITYTYPE type)
 		// skip LUMP type (37) and size, it's already hardcoded
 		fseek(levFp, 8, SEEK_CUR);
 		fread(citylumps[GameLevel], 1, sizeof(citylumps[GameLevel]), levFp);
+		SwapLE32(citylumps[GameLevel], 8);
 
 		fclose(levFp);
 
@@ -975,6 +976,7 @@ void SetCityType(CITYTYPE type)
 	} while (CdReadSync(0, result) != 0);
 
 	data = (int*)_OT1 + 2;
+	SwapLE32(data, 8);
 	
 	for (i = 0; i < 4; i++)
 	{

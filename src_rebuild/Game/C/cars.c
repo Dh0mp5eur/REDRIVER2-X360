@@ -1,5 +1,6 @@
 #include "driver2.h"
 #include "cars.h"
+#include "models.h"
 #include "texture.h"
 #include "overmap.h"
 #include "draw.h"
@@ -133,7 +134,7 @@ void plotCarPolyB3(int numTris, CAR_POLY *src, SVECTOR *vlist, plotCarGlobals *p
 
 		if (Z > -1) 
 		{
-			*(u_int*)&prim->r0 = FT3rgb | 0x20000000;
+			SetLE32(&prim->r0, FT3rgb | 0x20000000);
 
 			gte_stsxy3(&prim->x0, &prim->x1, &prim->x2);
 
@@ -170,7 +171,7 @@ void plotCarPolyFT3(int numTris, CAR_POLY *src, SVECTOR *vlist, plotCarGlobals *
 	FT3rgb = pg->intensity | 0x24000000;
 	ot = pg->ot;
 
-	gte_ldrgb(&FT3rgb);
+	gte_ldrgbv(FT3rgb);
 
 	while (numTris > 0)
 	{
@@ -190,10 +191,10 @@ void plotCarPolyFT3(int numTris, CAR_POLY *src, SVECTOR *vlist, plotCarGlobals *
 		if (Z > -1) 
 		{
 			ofse = pg->damageLevel[src->originalindex];
-			*(u_int*)&prim->r0 = FT3rgb;
-			*(u_int*)&prim->u0 = src->clut_uv0 + ofse;
-			*(u_int*)&prim->u1 = src->tpage_uv1 + ofse;
-			*(u_int*)&prim->u2 = src->uv3_uv2 + ofse;
+			SetLE32(&prim->r0, FT3rgb);
+			SetPrimUV(&prim->u0, src->clut_uv0 + ofse);
+			SetPrimUV(&prim->u1, src->tpage_uv1 + ofse);
+			SetPrimUV(&prim->u2, src->uv3_uv2 + ofse);
 
 			gte_stsxy3(&prim->x0, &prim->x1, &prim->x2);
 
@@ -227,7 +228,7 @@ void plotCarPolyGT3(int numTris, CAR_POLY *src, SVECTOR *vlist, SVECTOR *nlist, 
 	prim = (POLY_GT3 *)pg->primptr;
 
 	int GT3rgb = pg->intensity | 0x34000000;
-	gte_ldrgb(&GT3rgb);
+	gte_ldrgbv(GT3rgb);
 
 	while (numTris > 0)
 	{
@@ -256,15 +257,15 @@ void plotCarPolyGT3(int numTris, CAR_POLY *src, SVECTOR *vlist, SVECTOR *nlist, 
 			r1 = (u_int)(ushort)nlist[indices >> 8 & 0xff].pad;
 			r2 = (u_int)(ushort)nlist[indices >> 16 & 0xff].pad;
 
-			*(u_int*)&prim->r0 = (r0 & 0xff) << 0x10 | r0;
-			*(u_int*)&prim->r1 = (r1 & 0xff) << 0x10 | r1;
-			*(u_int*)&prim->r2 = (r2 & 0xff) << 0x10 | r2;
+			SetLE32(&prim->r0, (r0 & 0xff) << 0x10 | r0);
+			SetLE32(&prim->r1, (r1 & 0xff) << 0x10 | r1);
+			SetLE32(&prim->r2, (r2 & 0xff) << 0x10 | r2);
 
 			ofse = pg->damageLevel[src->originalindex];
 
-			*(u_int*)&prim->u0 = pg->pciv_clut[(src->clut_uv0 >> 0x10) + palette] << 0x10 | (src->clut_uv0 & 0xffff) + ofse;
-			*(u_int*)&prim->u1 = src->tpage_uv1 + ofse;
-			*(u_int*)&prim->u2 = src->uv3_uv2 + ofse;
+			SetPrimUV(&prim->u0, pg->pciv_clut[(src->clut_uv0 >> 0x10) + palette] << 0x10 | (src->clut_uv0 & 0xffff) + ofse);
+			SetPrimUV(&prim->u1, src->tpage_uv1 + ofse);
+			SetPrimUV(&prim->u2, src->uv3_uv2 + ofse);
 
 			gte_stsxy3(&prim->x0, &prim->x1, &prim->x2);
 
@@ -298,7 +299,7 @@ void plotCarPolyGT3Lit(int numTris, CAR_POLY* src, SVECTOR* vlist, SVECTOR* nlis
 	prim = (POLY_GT3*)pg->primptr;
 
 	int GT3rgb = pg->intensity | 0x34000000;
-	gte_ldrgb(&GT3rgb);
+	gte_ldrgbv(GT3rgb);
 
 	while (numTris > 0)
 	{
@@ -327,15 +328,15 @@ void plotCarPolyGT3Lit(int numTris, CAR_POLY* src, SVECTOR* vlist, SVECTOR* nlis
 			r1 = (u_int)(ushort)nlist[indices >> 8 & 0xff].pad;
 			r2 = (u_int)(ushort)nlist[indices >> 16 & 0xff].pad;
 
-			*(u_int*)&prim->r0 = (r0 & 0xff) << 0x10 | r0;
-			*(u_int*)&prim->r1 = (r1 & 0xff) << 0x10 | r1;
-			*(u_int*)&prim->r2 = (r2 & 0xff) << 0x10 | r2;
+			SetLE32(&prim->r0, (r0 & 0xff) << 0x10 | r0);
+			SetLE32(&prim->r1, (r1 & 0xff) << 0x10 | r1);
+			SetLE32(&prim->r2, (r2 & 0xff) << 0x10 | r2);
 
 			ofse = pg->damageLevel[src->originalindex];
 
-			*(u_int*)&prim->u0 = pg->pciv_clut[(src->clut_uv0 >> 0x10) + palette] << 0x10 | (src->clut_uv0 & 0xffff) + ofse;
-			*(u_int*)&prim->u1 = src->tpage_uv1 + ofse;
-			*(u_int*)&prim->u2 = src->uv3_uv2 + ofse;
+			SetPrimUV(&prim->u0, pg->pciv_clut[(src->clut_uv0 >> 0x10) + palette] << 0x10 | (src->clut_uv0 & 0xffff) + ofse);
+			SetPrimUV(&prim->u1, src->tpage_uv1 + ofse);
+			SetPrimUV(&prim->u2, src->uv3_uv2 + ofse);
 
 			gte_stsxy3(&prim->x0, &prim->x1, &prim->x2);
 
@@ -385,7 +386,7 @@ void plotCarPolyGT3nolight(int numTris, CAR_POLY *src, SVECTOR *vlist, plotCarGl
 	prim = (POLY_FT3*)pg->primptr;
 
 	int GT3rgb = pg->intensity | 0x34000000;
-	gte_ldrgb(&GT3rgb);
+	gte_ldrgbv(GT3rgb);
 
 	while (numTris > 0)
 	{
@@ -406,13 +407,13 @@ void plotCarPolyGT3nolight(int numTris, CAR_POLY *src, SVECTOR *vlist, plotCarGl
 
 		if (Z > -1 && otz > 0)
 		{
-			*(u_int*)&prim->r0 = GT3rgb;
+			SetLE32(&prim->r0, GT3rgb);
 
 			ofse = pg->damageLevel[src->originalindex];
 
-			*(u_int*)&prim->u0 = pg->pciv_clut[(src->clut_uv0 >> 0x10) + palette] << 0x10 | (src->clut_uv0 & 0xffff) + ofse;
-			*(u_int*)&prim->u1 = src->tpage_uv1 + ofse;
-			*(u_int*)&prim->u2 = src->uv3_uv2 + ofse;
+			SetPrimUV(&prim->u0, pg->pciv_clut[(src->clut_uv0 >> 0x10) + palette] << 0x10 | (src->clut_uv0 & 0xffff) + ofse);
+			SetPrimUV(&prim->u1, src->tpage_uv1 + ofse);
+			SetPrimUV(&prim->u2, src->uv3_uv2 + ofse);
 
 			gte_stsxy3(&prim->x0, &prim->x1, &prim->x2);
 
@@ -515,7 +516,7 @@ void ComputeCarLightingLevels(CAR_DATA* cp, char detail)
 		setupLightingMatrices();
 
 		GT3rgb = combointensity & 0xffffffU | 0x34000000;
-		gte_ldrgb(&GT3rgb);
+		gte_ldrgbv(GT3rgb);
 
 		cp->ap.qy = cp->st.n.orientation[1];
 		cp->ap.qw = cp->st.n.orientation[3];
@@ -534,9 +535,9 @@ void ComputeCarLightingLevels(CAR_DATA* cp, char detail)
 			gte_ncct();
 			gte_strgb3(&c0, &c1, &c2);
 
-			ppads[0].pad = *(short*)&c0;
-			ppads[1].pad = *(short*)&c1;
-			ppads[2].pad = *(short*)&c2;
+			ppads[0].pad = GetLE16(&c0);
+			ppads[1].pad = GetLE16(&c1);
+			ppads[2].pad = GetLE16(&c2);
 
 			count--;
 			norms += 3;
@@ -609,11 +610,11 @@ void DrawWheelObject(MODEL* model, SVECTOR* verts, int transparent, int wheelnum
 			addPrim(current->ot + (otZ >> 1) + 5, poly);
 
 			if (i < 2 || Z < 0)
-				*(u_int*)&poly->r0 = 0x2c000000;
+				SetLE32(&poly->r0, 0x2c000000);
 			else if (((i ^ wheelnum >> 1) & 1) == 0)
-				*(u_int*)&poly->r0 = dim;
+				SetLE32(&poly->r0, dim);
 			else
-				*(u_int*)&poly->r0 = bright;
+				SetLE32(&poly->r0, bright);
 
 			setSemiTrans(poly, transparent);
 
@@ -898,7 +899,7 @@ void plotNewCarModel(CAR_MODEL* car, int palette)
 	setupLightingMatrices();
 
 	gte_ldv0(&v);
-	gte_ldrgb(&lightlevel);
+	gte_ldrgbv(lightlevel);
 
 	gte_nccs();
 
@@ -910,6 +911,7 @@ void plotNewCarModel(CAR_MODEL* car, int palette)
 	_pg.ot = (OTTYPE*)(current->ot + 28);
 
 	gte_strgb(&underIntensity);
+	underIntensity = GetLE32(&underIntensity);
 
 	// draw wheel arcs
 	plotCarPolyB3(car->numB3, car->pB3, car->vlist, &_pg);
@@ -975,6 +977,13 @@ char* LoadCarModelFromFile(char* dest, int modelNumber, int type)
 
 		// get model from file
 		Loadfile(filename, mem);
+		SwapModelHeader((MODEL*)mem);
+
+		if (type == CAR_MODEL_DAMAGED)
+			SwapDamagedModelData((MODEL*)mem);
+		else
+			SwapModelData((MODEL*)mem, 1);
+
 		return mem;
 	}
 
@@ -1106,9 +1115,9 @@ void buildNewCarFromModel(int index, int detail, char* polySrc, MODEL* model)
 						POLYFT3* pft3 = (POLYFT3*)polyList;
 									
 						cp->vindices = M_INT_4R(pft3->v0, pft3->v1, pft3->v2, 0);
-						cp->clut_uv0 = M_INT_2(texture_cluts[pft3->texture_set][pft3->texture_id], *(ushort*)&pft3->uv0);
-						cp->tpage_uv1 = M_INT_2(texture_pages[pft3->texture_set], *(ushort*)&pft3->uv1);
-						cp->uv3_uv2 = *(ushort*)&pft3->uv2;
+						cp->clut_uv0 = M_INT_2(texture_cluts[pft3->texture_set][pft3->texture_id], GetLE16(&pft3->uv0));
+						cp->tpage_uv1 = M_INT_2(texture_pages[pft3->texture_set], GetLE16(&pft3->uv1));
+						cp->uv3_uv2 = GetLE16(&pft3->uv2);
 						cp->originalindex = i;
 
 						newNumPolys++;
@@ -1120,17 +1129,17 @@ void buildNewCarFromModel(int index, int detail, char* polySrc, MODEL* model)
 						POLYFT4* pft4 = (POLYFT4*)polyList;
 
 						cp->vindices = M_INT_4R(pft4->v0, pft4->v1, pft4->v2, 0);
-						cp->clut_uv0 = M_INT_2(texture_cluts[pft4->texture_set][pft4->texture_id], *(ushort *)&pft4->uv0);
-						cp->tpage_uv1 = M_INT_2(texture_pages[pft4->texture_set], *(ushort*)&pft4->uv1);
-						cp->uv3_uv2 = *(ushort*)&pft4->uv2;
+						cp->clut_uv0 = M_INT_2(texture_cluts[pft4->texture_set][pft4->texture_id], GetLE16(&pft4->uv0));
+						cp->tpage_uv1 = M_INT_2(texture_pages[pft4->texture_set], GetLE16(&pft4->uv1));
+						cp->uv3_uv2 = GetLE16(&pft4->uv2);
 						cp->originalindex = i;
 
 						cp++;
 						
 						cp->vindices = M_INT_4R(pft4->v0, pft4->v2, pft4->v3, 0);
-						cp->clut_uv0 = M_INT_2(texture_cluts[polyList[1]][polyList[2]], *(ushort*)&pft4->uv0);
-						cp->tpage_uv1 = M_INT_2(texture_pages[polyList[1]], *(ushort*)&pft4->uv2);
-						cp->uv3_uv2 = *(ushort*)&pft4->uv3;
+						cp->clut_uv0 = M_INT_2(texture_cluts[polyList[1]][polyList[2]], GetLE16(&pft4->uv0));
+						cp->tpage_uv1 = M_INT_2(texture_pages[polyList[1]], GetLE16(&pft4->uv2));
+						cp->uv3_uv2 = GetLE16(&pft4->uv3);
 						cp->originalindex = i;
 
 						newNumPolys += 2;
@@ -1148,9 +1157,9 @@ void buildNewCarFromModel(int index, int detail, char* polySrc, MODEL* model)
 						
 						cp->vindices = M_INT_4R(pgt3->v0, pgt3->v1, pgt3->v2, 0);
 						cp->nindices = M_INT_4R(pgt3->n0, pgt3->n1, pgt3->n2, 0);
-						cp->clut_uv0 = M_INT_2(clut, *(ushort*)&pgt3->uv0);
-						cp->tpage_uv1 = M_INT_2(texture_pages[pgt3->texture_set], *(ushort *)&pgt3->uv1);
-						cp->uv3_uv2 = *(ushort *)&pgt3->uv2;
+						cp->clut_uv0 = M_INT_2(clut, GetLE16(&pgt3->uv0));
+						cp->tpage_uv1 = M_INT_2(texture_pages[pgt3->texture_set], GetLE16(&pgt3->uv1));
+						cp->uv3_uv2 = GetLE16(&pgt3->uv2);
 						cp->originalindex = i;
 
 						newNumPolys++;
@@ -1168,18 +1177,18 @@ void buildNewCarFromModel(int index, int detail, char* polySrc, MODEL* model)
 
 						cp->vindices = M_INT_4R(pgt4->v0, pgt4->v1, pgt4->v2, 0);
 						cp->nindices = M_INT_4R(pgt4->n0, pgt4->n1, pgt4->n2, 0);
-						cp->clut_uv0 = M_INT_2(clut, *(ushort*)&pgt4->uv0);
-						cp->tpage_uv1 = M_INT_2(texture_pages[pgt4->texture_set], *(ushort*)&pgt4->uv1);
-						cp->uv3_uv2 = *(ushort*)&pgt4->uv2;
+						cp->clut_uv0 = M_INT_2(clut, GetLE16(&pgt4->uv0));
+						cp->tpage_uv1 = M_INT_2(texture_pages[pgt4->texture_set], GetLE16(&pgt4->uv1));
+						cp->uv3_uv2 = GetLE16(&pgt4->uv2);
 						cp->originalindex = i;
 
 						cp++;
 
 						cp->vindices = M_INT_4R(pgt4->v0, pgt4->v2, pgt4->v3, 0);
 						cp->nindices = M_INT_4R(pgt4->n0, pgt4->n2, pgt4->n3, 0);
-						cp->clut_uv0 = M_INT_2(clut, *(ushort*)&pgt4->uv0);
-						cp->tpage_uv1 = M_INT_2(texture_pages[pgt4->texture_set], *(ushort *)&pgt4->uv2);
-						cp->uv3_uv2 = *(ushort *)&pgt4->uv3;
+						cp->clut_uv0 = M_INT_2(clut, GetLE16(&pgt4->uv0));
+						cp->tpage_uv1 = M_INT_2(texture_pages[pgt4->texture_set], GetLE16(&pgt4->uv2));
+						cp->uv3_uv2 = GetLE16(&pgt4->uv3);
 						cp->originalindex = i;
 
 						newNumPolys += 2;
@@ -1321,7 +1330,7 @@ void ProcessPalletLump(char *lump_ptr, int lump_size)
 	int total_cluts;
 	int clut_number;
 
-	total_cluts = *(int*)lump_ptr;
+	total_cluts = GetLE32(lump_ptr);
 	
 	if (total_cluts == 0)
 		return;
@@ -1331,6 +1340,7 @@ void ProcessPalletLump(char *lump_ptr, int lump_size)
 
 	while (*buffPtr != -1)
 	{
+		SwapLE32(buffPtr, 4);
 		palette = buffPtr[0];
 		texnum = buffPtr[1];
 		tpageindex = buffPtr[2];

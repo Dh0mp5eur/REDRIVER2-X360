@@ -224,7 +224,9 @@ void LoadTPageFromTIMs(int tpage2send)
 
 		// get TIM data
 		timClut = (TIMIMAGEHDR*)(_other_buffer + sizeof(TIMHDR));
+		SwapLEFields(timClut, 1, "i hhhh");
 		timData = (TIMIMAGEHDR*)((char*)timClut + timClut->len);
+		SwapLEFields(timData, 1, "i hhhh");
 
 		// replace tpage
 		// upload it to ram
@@ -280,7 +282,7 @@ int LoadTPageAndCluts(RECT16 *tpage, RECT16 *cluts, int tpage2send, char *tpagea
 
 	char* tempBuf;
 
-	npalettes = *(int *)tpageaddress;
+	npalettes = GetLE32(tpageaddress);
 	tpageaddress += 4;
 
 	for (i = 0; i < npalettes; i++)
@@ -393,16 +395,19 @@ void ProcessTextureInfo(char *lump_ptr)
 {
 	int i;
 	char* ptr;
+	SwapLE32(lump_ptr, 2);
 	tpage_amount =  *(int *)lump_ptr;
 	texamount = *(int *)(lump_ptr + 4);
 	tpage_position = (TP *)(lump_ptr + 8);
 
 	ptr = (char *)&tpage_position[tpage_amount + 1];
+	SwapLE32(tpage_position, (tpage_amount + 1) * 2);
 
 	for (i = 0; i < tpage_amount; i++)
 	{
-		texamount = *(int *)ptr;
+		texamount = GetLE32(ptr);
 		ptr += 4;
+		SwapLEFields(ptr, texamount, "hh bbbb");
 
 #ifndef PSX
 		tpage_ids[i] = (TEXINF *)D_MALLOC(sizeof(TEXINF) * texamount);
@@ -416,12 +421,15 @@ void ProcessTextureInfo(char *lump_ptr)
 		tpage_texamts[i] = texamount;
 	}
 
+	SwapLE32(ptr, 1 + 16 * 2);
 	nperms = *(int *)ptr;
 	permlist = (XYPAIR *)(ptr + 4);
 
 	ptr = (char *)&permlist[16];
 
+	SwapLE32(ptr, 1);
 	nspecpages = *(int *)ptr;
+	SwapLE32(ptr + 4, nspecpages * 2);
 	speclist = (XYPAIR *)(ptr + 4);
 
 	// initialize here on PSX
@@ -574,7 +582,7 @@ void LoadPermanentTPages(int *sector)
 		for (i = 0; i < nspecpages; i++)
 		{
 			int tp, npalettes;
-			npalettes = *(int *)tpagebuffer;
+			npalettes = GetLE32(tpagebuffer);
 
 			temp += npalettes;
 

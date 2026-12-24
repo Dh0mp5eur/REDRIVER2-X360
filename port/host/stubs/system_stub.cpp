@@ -4,6 +4,7 @@
 #include <stdarg.h>
 #include <execinfo.h>
 #include <signal.h>
+#include <ucontext.h>
 #include <stdlib.h>
 #include <unistd.h>
 #include "psx/types.h"
@@ -32,11 +33,18 @@ static void tick(int n)
 }
 
 /* Raw return addresses; resolve them with addr2line -Cfie <binary>. */
-static void crash_handler(int sig)
+static void crash_handler(int sig, siginfo_t* info, void* context)
 {
 	void* frames[32];
+	void* data = info->si_addr;
+	fprintf(stderr, "[host] signal %d at vblank %d, address %p\n", sig, s_vblanks, data);
+#ifdef __powerpc__
+	/* unwinding may fail: give the instruction and link register first */
+	unsigned long* regs = ((ucontext_t*)context)->uc_mcontext.uc_regs->gregs;
+	fprintf(stderr, "[host] registers, backtrace: 0x%lx 0x%lx\n", regs[32], regs[36]);
+#endif
 	int n = backtrace(frames, 32);
-	fprintf(stderr, "[host] signal %d at vblank %d, backtrace:", sig, s_vblanks);
+	fprintf(stderr, "[host] stack, backtrace:");
 	for (int i = 0; i < n; i++) fprintf(stderr, " %p", frames[i]);
 	fprintf(stderr, "\n");
 	_exit(128 + sig);
@@ -59,12 +67,11 @@ LOGGER(PsyX_Log_Error, "error")
 void PsyX_Initialise(char* name, int, int, int)
 {
 	printf("[host] %s, headless\n", name);
-	signal(SIGSEGV, crash_handler);
-	signal(SIGBUS, crash_handler);
-	signal(SIGFPE, crash_handler);
-	signal(SIGILL, crash_handler);
-	signal(SIGABRT, crash_handler);
-	signal(SIGTERM, crash_handler); // timeout: shows where it was stuck
+	struct sigaction action = {};
+	action.sa_sigaction = crash_handler;
+	action.sa_flags = SA_SIGINFO;
+	const int signals[] = { SIGSEGV, SIGBUS, SIGFPE, SIGILL, SIGABRT, SIGTERM }; // SIGTERM: timeout, shows where it was stuck
+	for (unsigned i = 0; i < sizeof(signals) / sizeof(signals[0]); i++) sigaction(signals[i], &action, 0);
 }
 void PsyX_Shutdown(void) {}
 void PsyX_GetScreenSize(int* w, int* h) { *w = 640; *h = 480; }

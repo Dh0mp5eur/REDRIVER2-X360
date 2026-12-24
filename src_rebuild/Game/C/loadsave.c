@@ -48,6 +48,18 @@ struct CONFIG_SAVE_HEADER
 	int reserved[6];
 };
 
+// [A] save files are little-endian
+#define SwapGameSave(header)	SwapLEFields(header, 1, "i bbbb " LAYOUT_MISSION_DATA "iiiiiiii")
+
+static void SwapConfigSave(CONFIG_SAVE_HEADER* header)
+{
+	SwapLE32(&header->magic, 7);
+	SwapLE16(header->PadMapping, sizeof(header->PadMapping) / 2);
+	SwapLEFields(&header->ScoreTables, sizeof(SCORE_TABLES) / sizeof(SCORE_ENTRY), "i h bbbbbb");
+	SwapLE32(&header->PALAdjustX, 5);
+	SwapLE32(header->reserved, 6);
+}
+
 // [A]
 void ShowSavingWaitMessage(char *message, int height)
 {
@@ -402,6 +414,8 @@ int SaveGameData(char* buffer)
 	
 	saveHeader->SavedData = MissionEndData;
 
+	SwapGameSave(saveHeader);
+
 	return sizeof(GAME_SAVE_HEADER);
 }
 
@@ -411,6 +425,8 @@ int LoadGameData(char* buffer)
 	GAME_SAVE_HEADER* header;
 	
 	header = (GAME_SAVE_HEADER*)buffer;
+
+	SwapGameSave(header);
 
 	if (header->magic != 0x54876421)
 		return 0;
@@ -461,6 +477,8 @@ int SaveConfigData(char* buffer)
 
 	header->ScoreTables = ScoreTables;
 
+	SwapConfigSave(header);
+
 	return sizeof(CONFIG_SAVE_HEADER);
 }
 
@@ -470,6 +488,8 @@ int LoadConfigData(char* buffer)
 	CONFIG_SAVE_HEADER* header;
 
 	header = (CONFIG_SAVE_HEADER*)buffer;
+
+	SwapConfigSave(header);
 
 	if (header->magic != 0x36132479)
 		return 0;

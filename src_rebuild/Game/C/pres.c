@@ -479,13 +479,14 @@ void LoadFont(char *buffer)
 	pclut = clut;
 
 	SwapLE16(clut, 16);
-	SwapLE16(file + 32, 64 * 46);
 
 	for (i = 0; i < 16; i++)
 		*pclut++ &= ~0x8000;
 
 	clut[1] |= 0x8000;
 	clut[2] |= 0x8000;
+
+	SwapLE16(clut, 16);
 
 	setRECT(&dest, 960, 466, 64, 46);
 
@@ -527,6 +528,8 @@ void SetCLUT16Flags(ushort clutID, ushort mask, char transparent)
 
 	StoreClut2((u_long*)buffer, x, y);
 
+	SwapLE16(buffer, 16);
+
 	pCurrent = buffer;
 	ctr = 1;
 
@@ -543,6 +546,7 @@ void SetCLUT16Flags(ushort clutID, ushort mask, char transparent)
 		ctr++;
 	}
 
+	SwapLE16(buffer, 16);
 	LoadClut2((u_long*)buffer, x,y);
 }
 

@@ -51,10 +51,10 @@ void Tile1x1Lit(MODEL* model)
 		{
 			prims = (POLY_GT4*)plotContext.primptr;
 
-			*(uint*)&prims->r0 = plotContext.colour;
-			*(uint*)&prims->r1 = plotContext.colour;
-			*(uint*)&prims->r2 = plotContext.colour;
-			*(uint*)&prims->r3 = plotContext.colour;
+			SetLE32(&prims->r0, plotContext.colour);
+			SetLE32(&prims->r1, plotContext.colour);
+			SetLE32(&prims->r2, plotContext.colour);
+			SetLE32(&prims->r3, plotContext.colour);
 			setPolyGT4(prims);
 
 			// retrieve first three verts
@@ -158,7 +158,7 @@ void Tile1x1(MODEL *model)
 		{
 			prims = (POLY_FT4*)plotContext.primptr;
 
-			*(uint*)&prims->r0 = plotContext.colour;
+			SetLE32(&prims->r0, plotContext.colour);
 			setPolyFT4(prims);
 			
 			// retrieve first three verts
@@ -439,7 +439,7 @@ void drawMesh(MVERTEX(*VSP)[5][5], int m, int n, _pct *pc)
 	for (int index = 0; index < numPolys; index++)
 	{
 		setPolyFT4(prim);
-		*(uint*)&prim->r0 = pc->colour; // FIXME: semiTransparency support
+		SetLE32(&prim->r0, pc->colour); // FIXME: semiTransparency support
 
 		// test
 		gte_ldv3(&(*VSP)[index][0], &(*VSP)[index][1], &(*VSP)[index][2]);
@@ -535,10 +535,10 @@ void drawMeshLit(MVERTEX(*VSP)[5][5], int m, int n, _pct* pc)
 
 			gte_stsxy(&prim->x3);
 
-			*(uint*)&prim->r0 = plotContext.colour;
-			*(uint*)&prim->r1 = plotContext.colour;
-			*(uint*)&prim->r2 = plotContext.colour;
-			*(uint*)&prim->r3 = plotContext.colour;
+			SetLE32(&prim->r0, plotContext.colour);
+			SetLE32(&prim->r1, plotContext.colour);
+			SetLE32(&prim->r2, plotContext.colour);
+			SetLE32(&prim->r3, plotContext.colour);
 
 			SVECTOR tmpPos;
 			gte_ldv0(&(*VSP)[index][0]);
@@ -690,6 +690,8 @@ void ProcessSubDivisionLump(char *lump_ptr, int lump_size)
 void ProcessLowDetailTable(char *lump_ptr, int lump_size)
 {
 	int i;
+
+	SwapLE16(lump_ptr, lump_size / 2);
 
 	Low2HighDetailTable = (ushort *)lump_ptr;
 	Low2LowerDetailTable = Low2HighDetailTable + num_models_in_pack;

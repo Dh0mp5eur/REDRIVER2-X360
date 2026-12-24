@@ -312,7 +312,11 @@ void PlayXA(int num, int index)
 		if (fp)
 		{
 			fread(&gNumXASubtitles, sizeof(int), 1, fp);
+			SwapLE32(&gNumXASubtitles, 1);
 			fread(gXASubtitles, sizeof(XA_SUBTITLE), gNumXASubtitles, fp);
+
+			for (int i = 0; i < gNumXASubtitles; i++)
+				SwapLE32(&gXASubtitles[i].startframe, 2);
 			fclose(fp);
 		}
 

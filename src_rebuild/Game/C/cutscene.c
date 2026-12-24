@@ -361,11 +361,17 @@ int CalcInGameCutsceneSize(void)
 		
 		// init user/re-chases and load cutscene file header
 		if(SelectCutsceneFile(filename, 1, 0))
+		{
 			LoadfileSeg(filename, (char*)&CutsceneHeader, 0, sizeof(CUTSCENE_HEADER));
+			SwapCutsceneHeader(&CutsceneHeader);
+		}
 
 		// load re-chase file header
 		if (SelectCutsceneFile(filename, 0, 2))
+		{
 			LoadfileSeg(filename, (char*)&ChaseHeader, 0, sizeof(CUTSCENE_HEADER));
+			SwapCutsceneHeader(&ChaseHeader);
+		}
 
 		maxSize = 0;
 		for (i = 2; i < 15; i++)
@@ -883,6 +889,7 @@ int LoadCutsceneToBuffer(int subindex)
 	if (FileExists(filename))
 	{
 		LoadfileSeg(filename, (char *)&header, 0, sizeof(CUTSCENE_HEADER));
+		SwapCutsceneHeader(&header);
 
 		if (header.data[subindex].offset != 0xffff)
 		{
@@ -924,6 +931,7 @@ int LoadCutsceneToBuffer(int subindex)
 			}*/
 
 			LoadfileSeg(filename, CutsceneBuffer.currentPointer, offset, size);
+			SwapReplayFromLE(CutsceneBuffer.currentPointer, 0);
 
 			CutsceneBuffer.residentCutscenes[CutsceneBuffer.numResident] = subindex;
 			CutsceneBuffer.residentPointers[CutsceneBuffer.numResident] = CutsceneBuffer.currentPointer;
