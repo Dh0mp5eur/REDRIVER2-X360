@@ -1,4 +1,5 @@
 #include "driver2.h"
+#include "libpad.h"
 
 #include "FEmain.h"
 
@@ -2475,6 +2476,14 @@ int VibroOnOffScreen(int bSetup)
 	if (feNewPad & MPAD_CROSS)
 	{
 		gVibration = (currSelIndex ^ 1);
+#ifndef PSX
+		// [A] feel it at once
+		if (gVibration)
+		{
+			unsigned char motors[2] = { 1, 200 };
+			PadSetAct(Pads[0].port, motors, 2);
+		}
+#endif
 	}
 	else if (feNewPad & MPAD_D_UP)
 	{

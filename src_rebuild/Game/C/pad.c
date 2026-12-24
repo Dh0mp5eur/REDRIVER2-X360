@@ -36,7 +36,10 @@ PAD Pads[2];
 int numPadsConnected = 0;
 int pad_connected = 0;
 
-int gVibration = 0;
+#ifndef DEFAULT_VIBRATION
+#define DEFAULT_VIBRATION 0
+#endif
+int gVibration = DEFAULT_VIBRATION;
 int gDualShockMax = 255;
 
 char padbuffer[2][PADBUFFER_SIZE];	// [A] was static

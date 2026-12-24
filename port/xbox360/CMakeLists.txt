@@ -11,7 +11,7 @@ add_executable(default ${SOURCES} ${PORT_SOURCES} system_xenon.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/../render/render_vk.cpp ${SHADER_DIR}/psx_shaders.c)
 target_include_directories(default PRIVATE ${GAME_INCLUDES} ${SHADER_DIR} ${VULKAN}/include
   ${VULKAN}/third_party/vulkan-headers/include)
-target_compile_definitions(default PRIVATE ${GAME_DEFINITIONS} RENDERER_VK PROFILE_FOLDER="/Save"
+target_compile_definitions(default PRIVATE ${GAME_DEFINITIONS} RENDERER_VK PROFILE_FOLDER="/Save" DEFAULT_VIBRATION=1
   BUILD_CONFIGURATION_STRING="Xbox 360")
 target_compile_options(default PRIVATE ${GAME_OPTIONS} -O2)
 target_link_libraries(default PRIVATE ${VULKAN}/build/libvulkan4xenon.a)

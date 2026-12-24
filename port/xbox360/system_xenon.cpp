@@ -399,7 +399,18 @@ static void update_motors()
 		if (now == user[i] && wanted == set[i]) continue;
 		const INPUT_VIBRATION still = { 0, 0 }, speed = { (uint16_t)(wanted >> 16), (uint16_t)wanted };
 		if (user[i] >= 0 && user[i] != now) XamInputSetState(user[i], 0, &still);
-		if (now >= 0) XamInputSetState(now, 0, &speed);
+		if (now >= 0)
+		{
+			const uint32_t result = XamInputSetState(now, 0, &speed);
+			static uint32_t last = ~0u;
+			static int told;
+			if (wanted && (told < 5 || result != last))
+			{
+				told++; last = result;
+				xsdk_log_write("[pad] controller %d: motors %04X %04X, result %u", now, (unsigned)speed.left_motor_speed,
+					(unsigned)speed.right_motor_speed, (unsigned)result);
+			}
+		}
 		user[i] = now; set[i] = wanted;
 	}
 }
