@@ -425,8 +425,6 @@ SDL_Thread* SDL_CreateThread(SDL_ThreadFunction, const char*, void*) { return 0;
 void SDL_WaitThread(SDL_Thread*, int*) {}
 void SDL_Delay(Uint32 ms) { xsdk_thread_sleep(ms); }
 
-void FMV_main(struct RENDER_ARGS*) {}	/* step 6 */
-
 /* xSDK's C library declares glob but lacks it. Enough for utils/fs.cpp, whose
  * one search is for files of one extension in a folder. */
 extern "C" int glob(const char* pattern, int, int (*)(const char*, int), glob_t* found)

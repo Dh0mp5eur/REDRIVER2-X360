@@ -166,5 +166,3 @@ int SDL_LockMutex(SDL_mutex*) { return 0; }
 int SDL_UnlockMutex(SDL_mutex*) { return 0; }
 SDL_Thread* SDL_CreateThread(SDL_ThreadFunction, const char*, void*) { return 0; }
 void SDL_WaitThread(SDL_Thread*, int*) {}
-
-void FMV_main(struct RENDER_ARGS*) {}

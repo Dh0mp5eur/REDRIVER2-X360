@@ -54,8 +54,14 @@ target_compile_options(gte-test PRIVATE
 target_link_options(gte-test PRIVATE -static -no-pie)
 
 # Sound mixer test, run on both too.
-add_executable(spu-test ${CMAKE_CURRENT_SOURCE_DIR}/../tests/spu_test.cpp ${PORT_SOURCES})
+add_executable(spu-test ${CMAKE_CURRENT_SOURCE_DIR}/../tests/spu_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/../audio/spu.cpp)
 target_include_directories(spu-test PRIVATE ${GAME_INCLUDES} ${CMAKE_CURRENT_SOURCE_DIR}/..)
 target_compile_definitions(spu-test PRIVATE ${GAME_DEFINITIONS})
 target_compile_options(spu-test PRIVATE ${GAME_OPTIONS} -O1 -fno-pie)
 target_link_options(spu-test PRIVATE -static -no-pie)
+
+# Movie decoder, run on both by port/tests/video.sh.
+add_executable(str-test ${CMAKE_CURRENT_SOURCE_DIR}/../tests/str_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/../video/str.cpp)
+target_include_directories(str-test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/..)
+target_compile_options(str-test PRIVATE -O2 -fno-pie -fsigned-char)
+target_link_options(str-test PRIVATE -static -no-pie)

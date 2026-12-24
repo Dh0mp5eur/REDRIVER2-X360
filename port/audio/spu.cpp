@@ -288,6 +288,44 @@ CSoundSource_OpenALCache::CSoundSource_OpenALCache(ISoundSource* source) : m_alB
 }
 void CSoundSource_OpenALCache::Unload() {}
 
+/* ------------------------------------------------------------------ movies */
+
+enum { MOVIE_RING = 65536 };	/* 3.4 s */
+static struct { short ring[MOVIE_RING][2]; unsigned written, at; int phase, gain; bool open, playing, ended; } s_movie;
+
+static void mix_movie(int* mix)
+{
+	if (!s_movie.ended && (int)(s_movie.written - s_movie.at) < 3) return;
+	static const short none[2] = { 0, 0 };
+	const short* s[4];
+	for (int i = 0; i < 4; i++)
+	{
+		const unsigned at = s_movie.at + i - 1;
+		s[i] = (int)at < 0 || at >= s_movie.written ? none : s_movie.ring[at % MOVIE_RING];
+	}
+	const int t = (int)((long long)s_movie.phase * 2048 / SPU_RATE);
+	for (int c = 0; c < 2; c++) mix[c] += cubic(s[0][c], s[1][c], s[2][c], s[3][c], t) * s_movie.gain >> 12;
+	for (s_movie.phase += MOVIE_RATE; s_movie.phase >= SPU_RATE; s_movie.phase -= SPU_RATE) s_movie.at++;
+}
+
+void Spu_MovieOpen(int gain)
+{
+	Lock l;
+	s_movie.written = s_movie.at = s_movie.phase = 0;
+	s_movie.gain = gain; s_movie.open = true; s_movie.playing = s_movie.ended = false;
+}
+void Spu_MovieWrite(const short* in, int frames)
+{
+	Lock l;
+	for (int i = 0; i < frames; i++, s_movie.written++)
+		for (int c = 0; c < 2; c++) s_movie.ring[s_movie.written % MOVIE_RING][c] = in ? in[i * 2 + c] : 0;
+}
+void Spu_MoviePlay() { Lock l; s_movie.playing = s_movie.open; }
+void Spu_MovieEnd() { Lock l; s_movie.ended = true; }
+void Spu_MovieGain(int gain) { Lock l; s_movie.gain = gain; }
+unsigned Spu_MoviePlayed() { Lock l; return s_movie.at; }
+void Spu_MovieClose() { Lock l; s_movie.open = s_movie.playing = false; }
+
 /* ------------------------------------------------------------------ output */
 
 void Spu_Render(short* out, int frames)
@@ -314,6 +352,7 @@ void Spu_Render(short* out, int frames)
 		if (s_reverbOn) reverb(send, mix);
 		if (s_muted) mix[0] = mix[1] = 0;
 		if (s_xa.state == PLAYING) mix_xa(mix);
+		if (s_movie.playing) mix_movie(mix);
 		out[0] = clamp16(mix[0]); out[1] = clamp16(mix[1]);
 	}
 }

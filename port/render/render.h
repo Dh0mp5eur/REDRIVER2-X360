@@ -3,3 +3,7 @@
 int Render_Init();
 /* Shows the scene's picture; 0 if no scene was begun. */
 extern "C" int Render_EndScene();
+/* A picture over the whole width or height of the screen, its pixels square: rows of
+ * R, G, B, 255 bytes, w a multiple of 64, h of 8. Within a scene, before its text. */
+void Render_Movie(const unsigned char* rgba, int w, int h);
+enum { MOVIE_W = 320, MOVIE_H = 256 };	/* the largest */

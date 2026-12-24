@@ -1704,6 +1704,7 @@ void PrintCommandLineArguments()
 		"  -cdimage <filename.iso> : starts game with specific ISO/BIN image file\n"
 #ifdef DEBUG_OPTIONS
 		"  -exportxasubtitles: Exports strings from XA WAV files to SBN\n"
+		"  -playfmv <number> : plays this FMV first\n"
 		"  -startpos <x> <z>: Set player start position\n"
 		"  -players <count> : Set player count (1 or 2)\n"
 		"  -playercar <number>, -player2car <number> : set player wanted car\n"
@@ -1928,6 +1929,16 @@ int redriver2_main(int argc, char** argv)
 		{
 			extern void StoreXASubtitles();
 			StoreXASubtitles();
+		}
+		else if (!strcmp(argv[i], "-playfmv"))	// [A]
+		{
+			if (argc-i < 2)
+			{
+				printError("-playfmv missing number argument!");
+				return -1;
+			}
+			PlayFMV(atoi(argv[i + 1]));
+			i++;
 		}
 		else if (!strcmp(argv[i], "-startpos"))
 		{

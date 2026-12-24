@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "trace.h"
+#include "../../render/render.h"
 
 /* 1024x512 pixels, little-endian bytes on every host. */
 static unsigned char s_vram[512][2048];
@@ -192,6 +193,15 @@ static void vram_hash_rect(int x, int y, int w, int h)
 {
 	int rect[4] = { x, y, w, h };
 	for (int i = 0; i < 4; i++) g_traceVRAM = (g_traceVRAM ^ rect[i]) * TRACE_HASH_MUL;
+}
+
+void Render_Movie(const unsigned char* rgba, int w, int h)
+{
+	for (int i = 0; i < w * h * 4; i++) trace_byte(rgba[i]);
+	g_tracePrims++;
+#ifndef HOST_GPU
+	trace_frame();
+#endif
 }
 
 extern "C" {

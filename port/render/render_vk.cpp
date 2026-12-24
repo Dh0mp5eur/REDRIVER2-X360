@@ -80,10 +80,10 @@ static struct
 	VkInstance instance; VkPhysicalDevice physical; VkDevice device; VkQueue queue;
 	VkCommandPool pool; VkRenderPass passes[PASSES];
 	VkDescriptorSetLayout setLayout; VkPipelineLayout pipelineLayout; VkDescriptorPool descriptors;
-	VkSampler sampler, vramSampler;
+	VkSampler sampler, vramSampler, smoothSampler;
 	VkShaderModule vertexShaders[2], fragmentShaders[FRAGMENT_SHADERS];
 	VkPipeline pipelines[PASS_KINDS][FRAGMENT_SHADERS][5][2][2];
-	Target main, off, vram, back, swap[3];
+	Target main, off, vram, back, movie, swap[3];
 	VkImageView depthView;
 	Buffer vertices, uploads, backBuffer, shot;
 	Slot slots[SLOTS]; unsigned slot;
@@ -635,6 +635,9 @@ int Render_Init()
 	sampler.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
 	sampler.addressModeU = sampler.addressModeV = sampler.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
 	VK(vkCreateSampler(v.device, &sampler, 0, &v.sampler));
+	sampler.magFilter = sampler.minFilter = VK_FILTER_LINEAR;
+	VK(vkCreateSampler(v.device, &sampler, 0, &v.smoothSampler));
+	sampler.magFilter = sampler.minFilter = VK_FILTER_NEAREST;
 	/* Pages and CLUTs wrap around VRAM's edges. */
 	sampler.addressModeU = sampler.addressModeV = VK_SAMPLER_ADDRESS_MODE_REPEAT;
 	VK(vkCreateSampler(v.device, &sampler, 0, &v.vramSampler));
@@ -643,6 +646,7 @@ int Render_Init()
 	create_target(&v.off, OFF_W, OFF_H, PASS_COLOR, v.sampler);
 	create_target(&v.vram, VRAM_WIDTH, VRAM_HEIGHT, PASS_COLOR, v.vramSampler);
 	create_target(&v.back, BACK_SIZE, BACK_SIZE, PASS_COLOR, v.sampler);
+	create_target(&v.movie, MOVIE_W, MOVIE_H, PASS_COLOR, v.smoothSampler);
 
 	create_buffer(&v.vertices, SLOTS * VERTEX_BYTES + 64, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, false);
 	create_buffer(&v.uploads, SLOTS * UPLOAD_BYTES, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, false);
@@ -768,6 +772,43 @@ static bool clip_vram(int& x, int& y, int& w, int& h)
 	return w > 0 && h > 0;
 }
 
+/* Room for rows to send, as a linear texture's: 4 KB aligned, else the console's CPU does the copy. */
+static unsigned upload_room(unsigned bytes)
+{
+	begin_commands();
+	if (v.uploadCursor + bytes > UPLOAD_BYTES) { submit(); begin_commands(); }
+	const unsigned offset = v.slot * UPLOAD_BYTES + v.uploadCursor;
+	v.uploadCursor += bytes;
+	s_stats.uploads++; s_stats.uploadKB += bytes / 1024;
+	return offset;
+}
+
+static void upload(Target* t, int x, int y, unsigned w, unsigned h, unsigned pitch, unsigned offset)
+{
+	set_layout(t, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
+	VkBufferImageCopy region = {};
+	region.bufferOffset = offset; region.bufferRowLength = pitch;
+	region.imageSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT; region.imageSubresource.layerCount = 1;
+	region.imageOffset.x = x; region.imageOffset.y = y;
+	region.imageExtent.width = w; region.imageExtent.height = h; region.imageExtent.depth = 1;
+	vkCmdCopyBufferToImage(cmd(), v.uploads.buffer, t->image, t->layout, 1, &region);
+}
+
+void Render_Movie(const unsigned char* rgba, int w, int h)
+{
+	if (w > MOVIE_W || h > MOVIE_H || w % 64 || h % 8) return;
+	const unsigned bytes = (w * h * 4 + 4095) & ~4095, offset = upload_room(bytes);
+	memcpy(v.uploads.map + offset, rgba, w * h * 4);
+	upload(&v.movie, 0, 0, w, h, w, offset);
+
+	/* On a 4:3 output the TV narrows the 1280x720 picture: g_windowWidth has its real shape. */
+	int height = RENDER_H, width = height * w / h;
+	if (width > g_windowWidth) { width = g_windowWidth; height = width * h / w; }
+	width = width * RENDER_W / g_windowWidth;
+	/* Half a texel in, or the last row and column blend with what lies beyond the picture. */
+	draw_quad(&v.main, (RENDER_W - width) / 2, (RENDER_H - height) / 2, width, height, &v.movie, 0.5f, 0.5f, w - 1, h - 1, SHADER_COPY);
+}
+
 extern "C" {
 
 void GR_UpdateVRAM()
@@ -782,12 +823,7 @@ void GR_UpdateVRAM()
 		 * mipmaps, 16 rows further on. A palette showed what came after it in memory. */
 		if (r.y1 - r.y0 < 32) { r.y0 &= ~31; r.y1 = (r.y1 + 31) & ~31; }
 		const unsigned w = r.x1 - r.x0, h = r.y1 - r.y0;
-		/* Rows as a linear texture's, 4 KB aligned, for the same reason. */
-		const unsigned pitch = (w + 63) & ~63, bytes = (pitch * h * 4 + 4095) & ~4095;
-		begin_commands();
-		if (v.uploadCursor + bytes > UPLOAD_BYTES) { submit(); begin_commands(); }
-		const unsigned offset = v.slot * UPLOAD_BYTES + v.uploadCursor;
-		v.uploadCursor += bytes;
+		const unsigned pitch = (w + 63) & ~63, bytes = (pitch * h * 4 + 4095) & ~4095, offset = upload_room(bytes);
 
 		static unsigned row[VRAM_WIDTH];
 		for (unsigned y = 0; y < h; y++)
@@ -797,16 +833,9 @@ void GR_UpdateVRAM()
 			for (unsigned x = 0; x < w; x++, from += 2, to += 4) { to[0] = from[0]; to[1] = from[1]; to[2] = 0; to[3] = 255; }
 			memcpy(v.uploads.map + offset + y * pitch * 4, row, w * 4);
 		}
-		set_layout(&v.vram, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
-		VkBufferImageCopy region = {};
-		region.bufferOffset = offset; region.bufferRowLength = pitch;
-		region.imageSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT; region.imageSubresource.layerCount = 1;
-		region.imageOffset.x = r.x0; region.imageOffset.y = r.y0;
-		region.imageExtent.width = w; region.imageExtent.height = h; region.imageExtent.depth = 1;
-		vkCmdCopyBufferToImage(cmd(), v.uploads.buffer, v.vram.image, v.vram.layout, 1, &region);
+		upload(&v.vram, r.x0, r.y0, w, h, pitch, offset);
 		if (s_check.on && s_check.logged++ < 400) PsyX_Log_Info("[check] upload %d,%d %ux%u from %x\n", r.x0, r.y0, w, h, offset);
 		s_check.idle = 0;
-		s_stats.uploads++; s_stats.uploadKB += bytes / 1024;
 	}
 	v.dirtyCount = 0;
 }

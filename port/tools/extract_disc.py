@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Extract the data files of a raw PS1 image (MODE2/2352) into a new folder.
 
-Files holding Form 2 sectors (XA audio, STR video) are only listed: they need
-jPSXdec (see data/_convert_cd_fmv_xa.sh).
-Usage: python3 -I extract_disc.py IMAGE.bin OUTDIR
+Movies (.STR) keep their sectors less sync and header, 2336 bytes each: the port plays
+them as they are (port/video). XA audio is only listed: see extract_xa.py.
+Usage: python3 -I extract_disc.py IMAGE.bin OUTDIR [movies]
+movies: nothing but them.
 """
 import os
 import re
@@ -13,7 +14,7 @@ import sys
 SECTOR = 2352
 
 
-def main(image, outdir):
+def main(image, outdir, only=None):
     with open(image, "rb") as f:
         def raw(lba):
             f.seek(lba * SECTOR)
@@ -53,8 +54,15 @@ def main(image, outdir):
                 if rec[25] & 2:
                     os.makedirs(os.path.join(outdir, path), exist_ok=True)
                     stack.append((flba, fsize, path + "/"))
+                elif name.endswith(".STR"):
+                    with open(os.path.join(outdir, path), "wb") as out:
+                        for i in range((fsize + 2047) // 2048):
+                            out.write(raw(flba + i)[16:])
+                    count += 1
+                elif only:
+                    continue
                 elif any(raw(flba + i)[18] & 0x20 for i in range((fsize + 2047) // 2048)):
-                    print(f"skipped (XA/STR): {path}")
+                    print(f"skipped (XA): {path}")
                     skipped += 1
                 else:
                     with open(os.path.join(outdir, path), "wb") as out:
@@ -64,7 +72,7 @@ def main(image, outdir):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3:
+    if len(sys.argv) not in (3, 4) or sys.argv[3:] not in ([], ["movies"]):
         raise SystemExit(__doc__)
     os.makedirs(sys.argv[2], exist_ok=False)
     main(*sys.argv[1:])
