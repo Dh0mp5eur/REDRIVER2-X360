@@ -12,3 +12,6 @@ void trace_init();
 void trace_frame();
 /* Active-high PSX buttons for this vblank, 0 without HOST_PAD. */
 unsigned trace_pad(int vblank);
+/* Plays one vblank of sound. */
+void trace_sound(int vmode);
+void trace_motors(int slot, const unsigned char* motors, int count);

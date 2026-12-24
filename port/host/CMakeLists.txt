@@ -1,6 +1,7 @@
 # Headless host build of REDRIVER2: same sources for x86 (little-endian) and
 # PowerPC (big-endian, run under qemu-ppc). Method and flags follow
-# ctr360/tools/behost. Rendering, audio, input and video are stubbed.
+# ctr360/tools/behost. Rendering, input and video are stubbed; sound is
+# mixed as on the console and goes into the trace (HOST_WAV, stubs/trace.cpp).
 cmake_minimum_required(VERSION 3.25)
 project(redriver2_host C CXX)
 
@@ -20,7 +21,7 @@ endif()
 
 set_source_files_properties(${SOURCES} PROPERTIES LANGUAGE CXX)
 
-add_executable(redriver2-host ${SOURCES} ${STUB_SOURCES})
+add_executable(redriver2-host ${SOURCES} ${PORT_SOURCES} ${STUB_SOURCES})
 target_include_directories(redriver2-host PRIVATE ${GAME_INCLUDES})
 target_compile_definitions(redriver2-host PRIVATE ${GAME_DEFINITIONS} BUILD_CONFIGURATION_STRING="Host")
 target_compile_options(redriver2-host PRIVATE ${GAME_OPTIONS} -O1 -fno-pie
@@ -51,3 +52,10 @@ target_compile_options(gte-test PRIVATE
   -x c++ -std=gnu++11 -O1 -g -fpermissive -w -fno-strict-aliasing -fwrapv
   -fsigned-char -ffp-contract=off -fno-pie)
 target_link_options(gte-test PRIVATE -static -no-pie)
+
+# Sound mixer test, run on both too.
+add_executable(spu-test ${CMAKE_CURRENT_SOURCE_DIR}/../tests/spu_test.cpp ${PORT_SOURCES})
+target_include_directories(spu-test PRIVATE ${GAME_INCLUDES} ${CMAKE_CURRENT_SOURCE_DIR}/..)
+target_compile_definitions(spu-test PRIVATE ${GAME_DEFINITIONS})
+target_compile_options(spu-test PRIVATE ${GAME_OPTIONS} -O1 -fno-pie)
+target_link_options(spu-test PRIVATE -static -no-pie)

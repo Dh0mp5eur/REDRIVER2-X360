@@ -1,6 +1,7 @@
 #include "snd_wav_cache.h"
 #include <malloc.h>
 #include <string.h>
+#include "driver2.h"
 
 bool CSoundSource_WaveCache::Load(const char* szFilename)
 {
@@ -38,6 +39,8 @@ void CSoundSource_WaveCache::ParseData(CRIFF_Parser &chunk)
 	//  read
 	//
 	chunk.ReadChunk( m_dataCache );
+	if ( m_format.bitwidth == 16 )
+		SwapLE16( m_dataCache, m_cacheSize / 2 );
 
 	/*
 	//

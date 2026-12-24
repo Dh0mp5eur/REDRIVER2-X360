@@ -368,11 +368,11 @@ void UnprepareXA(void)
 		alSourceStop(g_XASource);
 		alDeleteSources(1, &g_XASource);
 
+		delete g_wavData;
+		g_wavData = NULL;
+
 		if (g_XAWave)
 		{
-			delete g_wavData;
-			g_wavData = NULL;
-			
 			delete g_XAWave;
 			g_XAWave = NULL;
 		}

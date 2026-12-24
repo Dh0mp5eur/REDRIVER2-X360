@@ -98,6 +98,10 @@ void ShowSavingWaitMessage(char *message, int height)
 }
 
 #ifndef PSX
+#ifndef PROFILE_FOLDER
+#define PROFILE_FOLDER "/.driver2"
+#endif
+
 void GetGameProfilePath(char* str)
 {
 	char* homepath;
@@ -107,7 +111,7 @@ void GetGameProfilePath(char* str)
 	if (homepath)
 	{
 		strcpy(str, homepath);
-		strcat(str, "/.driver2");
+		strcat(str, PROFILE_FOLDER);
 
 		// create Driver 2 home dir
 		_mkdir(str);

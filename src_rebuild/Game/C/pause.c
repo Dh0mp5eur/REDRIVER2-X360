@@ -500,7 +500,12 @@ void ScoreNameInputHandler(const char* input)
 	gCurrentTextChar = *input;
 }
 
-#define USE_PAD_INPUT defined(PSX)
+// [A] PAD_TEXT_INPUT: a console without a keyboard
+#if defined(PSX) || defined(PAD_TEXT_INPUT)
+#define USE_PAD_INPUT 1
+#else
+#define USE_PAD_INPUT 0
+#endif
 
 // [A] Enter the replay name to save
 char* WaitForTextEntry(char* textBufPtr, int maxLength)
@@ -514,8 +519,12 @@ char* WaitForTextEntry(char* textBufPtr, int maxLength)
 	username = textBufPtr ? textBufPtr : (char*)_overlay_buffer;
 	delay = 0;
 	toggle = 0;
-	co = 1;
 	so = strlen(username);
+#ifdef PAD_TEXT_INPUT
+	co = so ? 67 : 1;	// [A] a name is proposed: one press takes it
+#else
+	co = 1;
+#endif
 
 #if !USE_PAD_INPUT
 	// PsyX input handler

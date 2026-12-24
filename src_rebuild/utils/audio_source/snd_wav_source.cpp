@@ -3,6 +3,7 @@
 #include <string.h>
 #include <stdint.h>
 #include <stdlib.h>
+#include "driver2.h"
 
 //---------------------------------------------------------------------
 
@@ -57,6 +58,7 @@ void CSoundSource_Wave::ParseFormat(CRIFF_Parser &chunk)
 {
     wavfmthdr_t wfx;
     chunk.ReadChunk( (u_char*)&wfx, sizeof(wavfmthdr_t) );
+    SwapLEFields(&wfx, 1, "hh ii hh");
 
     m_format.format = wfx.Format;
     m_format.channels = wfx.Channels;
@@ -68,6 +70,7 @@ void CSoundSource_Wave::ParseCue(CRIFF_Parser &chunk)
 {
 	int count;
 	chunk.ReadChunk(&count, sizeof(int));
+	SwapLE32(&count, 1);
 
 	// now read all CUEs
 	for(int i = 0; i < count; i++)
@@ -75,6 +78,7 @@ void CSoundSource_Wave::ParseCue(CRIFF_Parser &chunk)
 		wavcuehdr_t cue;
 
 		chunk.ReadChunk( (u_char *)&cue, sizeof(wavcuehdr_t) );
+		SwapLE32(&cue, sizeof(cue) / 4);
 		m_loopStart = cue.SampleOffset;
 
 		//printf("CUE %d time: %d ms (%d)\n", i+1, sampleTimeMilliseconds, cue.SampleOffset);
@@ -104,6 +108,7 @@ void CSoundSource_Wave::ParseList(CRIFF_Parser &chunk)
 {
 	int adtl;
 	chunk.ReadChunk(&adtl, sizeof(int));
+	SwapLE32(&adtl, 1);
 	
 	if(adtl == CHUNK_ADTLLIST)
 	{
@@ -114,6 +119,7 @@ void CSoundSource_Wave::ParseList(CRIFF_Parser &chunk)
 			RIFFchunk_t listChunk;
 
 			int read = chunk.ReadChunk(&listChunk, sizeof(listChunk));
+			SwapLE32(&listChunk, 2);
 			remainingSize -= read;
 
 			char* name = (char*)&listChunk.Id;
@@ -126,6 +132,7 @@ void CSoundSource_Wave::ParseList(CRIFF_Parser &chunk)
 			{
 				wavltxthdr_t ltxt;
 				int read = chunk.ReadChunk(&ltxt, sizeof(wavltxthdr_t));
+				SwapLEFields(&ltxt, 1, "iii hhhh");
 				remainingSize -= read;
 
 				m_subtitles[ltxt.CueId-1].sampleLength =  float(ltxt.SampleLen) / float(m_format.frequency) * 1000.0f;
@@ -138,6 +145,7 @@ void CSoundSource_Wave::ParseList(CRIFF_Parser &chunk)
 				int stringSize = listChunk.Size - 4 + (listChunk.Size & 1);
 
 				int read = chunk.ReadChunk( &cueId, sizeof(int) );
+				SwapLE32(&cueId, 1);
 				remainingSize -= read;
 
 				m_subtitles[cueId - 1].text = (char*)malloc(stringSize);
@@ -157,6 +165,7 @@ void CSoundSource_Wave::ParseSample(CRIFF_Parser &chunk)
 {
 	wavsamplehdr_t wsx;
 	chunk.ReadChunk((u_char*)&wsx, sizeof(wavsamplehdr_t));
+	SwapLE32(&wsx, sizeof(wsx) / 4);
 
 	if (wsx.Loop[0].Type == 0) // only single loop region supported
 	{

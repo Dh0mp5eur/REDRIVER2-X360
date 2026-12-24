@@ -1,6 +1,5 @@
 /* PsyCross's system layer (PsyX_*) and the few SDL calls the game makes, on
- * xSDK. The Xbox 360's counterpart of port/host/stubs/system_stub.cpp. Sound is
- * port/host/stubs/audio_stub.cpp's silence until step 5. */
+ * xSDK. The Xbox 360's counterpart of port/host/stubs/system_stub.cpp. */
 #include <dirent.h>
 #include <glob.h>
 #include <math.h>
@@ -11,6 +10,7 @@
 #include <string.h>
 #include <time.h>
 
+#include <xsdk/audio.h>
 #include <xsdk/kernel.h>
 #include <xsdk/log.h>
 #include <xsdk/system.h>
@@ -27,6 +27,7 @@
 #include "../PsyX_main.h"
 #include "SDL.h"
 #include "../render/render.h"
+#include "../audio/audio.h"
 
 PsyXKeyboardMapping g_cfg_keyboardMapping;
 int g_cfg_controllerToSlotMapping[2] = { -1, -1 };
@@ -129,6 +130,8 @@ static uint64_t nanoseconds()
 	return now.tv_sec * 1000000000ull + now.tv_nsec;
 }
 
+static void update_motors();
+
 /* The console's vertical blanks at the game's rate, 50 or 60 a second, whatever
  * the TV's: a thread, as in PsyCross. Its period adds up exactly, so that the
  * millisecond a sleep may take too much doesn't slow the game. */
@@ -138,6 +141,7 @@ static uint32_t vblank_thread(void*)
 	while (!s_stopVblanks)
 	{
 		const uint64_t period = g_vmode == MODE_NTSC ? 1000000000ull / 60 : 1000000000ull / 50, now = nanoseconds();
+		update_motors();
 		if (now < next) { xsdk_thread_sleep(1); continue; }
 		if (now - next > 200000000ull) next = now;	/* held up, by the Guide for one: no catching up */
 		next += period;
@@ -168,6 +172,51 @@ void PsyX_WaitForTimestep(int count)
 	last = s_vblanks;
 }
 
+}
+
+/* ------------------------------------------------------------------- sound */
+
+/* Mixes ahead of the console, which takes 256 samples at a time. */
+static uint32_t sound_thread(void*)
+{
+	enum { REPORT = 60 * XSDK_AUDIO_RATE_HZ / XSDK_AUDIO_FRAME_SAMPLES };	/* a minute */
+	uint64_t longest = 0, total = 0;
+	unsigned frames = 0, silent = 0;
+	for (;;)
+	{
+		float* frame;
+		const NTSTATUS status = xsdk_audio_next_frame(1000, &frame);
+		if (status == STATUS_IO_TIMEOUT) continue;
+		if (status != STATUS_SUCCESS) return 0;
+		const uint64_t start = nanoseconds();
+		Spu_Render48(frame + XSDK_AUDIO_FRONT_LEFT * XSDK_AUDIO_FRAME_SAMPLES, frame + XSDK_AUDIO_FRONT_RIGHT * XSDK_AUDIO_FRAME_SAMPLES,
+			XSDK_AUDIO_FRAME_SAMPLES);
+		memset(frame + 2 * XSDK_AUDIO_FRAME_SAMPLES, 0, (XSDK_AUDIO_CHANNELS - 2) * XSDK_AUDIO_FRAME_SAMPLES * sizeof(float));
+		const uint64_t taken = nanoseconds() - start;
+		xsdk_audio_queue_frame();
+
+		total += taken;
+		if (taken > longest) longest = taken;
+		if (++frames < REPORT) continue;
+		XsdkAudioStats stats;
+		xsdk_audio_stats(&stats);
+		xsdk_log_write("[sound] a minute: %u gaps, mixing %u us of 5333, at most %u", (unsigned)(stats.silent - silent),
+			(unsigned)(total / frames / 1000), (unsigned)(longest / 1000));
+		silent = stats.silent; frames = 0; total = longest = 0;
+	}
+}
+
+static void start_sound()
+{
+	HANDLE thread;
+	NTSTATUS status = xsdk_audio_open(0);
+	/* The core of the vblank thread, its other half: the game's own and the audio driver's are left alone. */
+	if (NT_SUCCESS(status)) status = xsdk_thread_create_on(&thread, 64 * 1024, sound_thread, 0, 3);
+	if (!NT_SUCCESS(status)) xsdk_log_write("[sound] none: 0x%08X", (unsigned)status);
+}
+
+extern "C" {
+
 /* ------------------------------------------------------------------- start */
 
 void PsyX_Initialise(char*, int, int, int)
@@ -182,9 +231,18 @@ void PsyX_Initialise(char*, int, int, int)
 		exit(1);
 	}
 	xsdk_thread_set_priority(thread, 8, 0);
+	start_sound();
+	setenv("HOME", "game:", 1);	/* saves: game:/Save, loadsave.c */
 }
 
-void PsyX_Shutdown(void) { s_stopVblanks = true; }
+void PsyX_Shutdown(void)
+{
+	s_stopVblanks = true;
+	xsdk_thread_sleep(5);	/* it may be setting the motors */
+	const INPUT_VIBRATION still = { 0, 0 };
+	for (int i = 0; i < 4; i++) XamInputSetState(i, 0, &still);
+	xsdk_audio_close();
+}
 void PsyX_EndScene(void) { Render_EndScene(); }
 void PsyX_GetScreenSize(int* w, int* h) { *w = g_windowWidth; *h = g_windowHeight; }
 void PsyX_SetCursorPosition(int, int) {}
@@ -254,6 +312,7 @@ int PsyX_LookupGameControllerMapping(const char* str, int def)
 
 static u_char* s_pads[2];
 static bool s_connected[2], s_told[2];
+static volatile int s_users[2] = { -1, -1 };	/* the console's number for each player's controller */
 
 static int control(const INPUT_GAMEPAD& p, int map)
 {
@@ -289,6 +348,7 @@ void PsyX_UpdateInput(void)
 		s_connected[i] = false;
 		while (!s_connected[i] && user < 4) s_connected[i] = XamInputGetState(user++, 0, &state) == ERROR_SUCCESS;
 		if (!s_connected[i]) memset(&state, 0, sizeof(state));
+		s_users[i] = s_connected[i] ? (int)user - 1 : -1;
 		if (s_connected[i] != s_told[i])
 			PsyX_Log_Info("[pad] player %d: %s %u\n", i + 1, s_connected[i] ? "controller" : "none, asked up to", user - 1);
 		s_told[i] = s_connected[i];
@@ -312,7 +372,38 @@ void PsyX_UpdateInput(void)
 }
 
 void PsyX_Pad_InitPad(int port, u_char* data) { if ((unsigned)port < 2) s_pads[port] = data; }
-void PsyX_Pad_Vibrate(int, int, unsigned char*, int) {}	/* step 5 */
+
+/* The game sets the motors as long as they turn, never to stop: as in PsyCross
+ * they stop by themselves, 200 ms after the last time. The vblank thread does
+ * it, as the game may be loading. High half: the big motor, table[1], 0 to 255;
+ * low half: the small one, on or off for the PSX. */
+static volatile unsigned s_motors[2];
+static volatile int s_motorsUntil[2];	/* vblanks */
+
+void PsyX_Pad_Vibrate(int, int slot, unsigned char* table, int len)
+{
+	if ((unsigned)slot > 1 || len <= 0) return;
+	const unsigned big = len > 1 ? table[1] * 257 : 0;
+	s_motors[slot] = (big && big < 4096 ? 4096 : big) << 16 | (table[0] ? 0x8000 : 0);
+	s_motorsUntil[slot] = s_vblanks + 10;
+}
+
+static void update_motors()
+{
+	static unsigned set[2];
+	static int user[2] = { -1, -1 };
+	for (int i = 0; i < 2; i++)
+	{
+		const int now = s_users[i];
+		const unsigned wanted = s_vblanks - s_motorsUntil[i] < 0 ? s_motors[i] : 0;
+		if (now == user[i] && wanted == set[i]) continue;
+		const INPUT_VIBRATION still = { 0, 0 }, speed = { (uint16_t)(wanted >> 16), (uint16_t)wanted };
+		if (user[i] >= 0 && user[i] != now) XamInputSetState(user[i], 0, &still);
+		if (now >= 0) XamInputSetState(now, 0, &speed);
+		user[i] = now; set[i] = wanted;
+	}
+}
+
 int PsyX_Pad_GetStatus(int mtap, int slot) { return mtap == 0 && (slot == 0 || (slot == 1 && s_connected[1])); }
 
 /* Only a disc image's reader uses these; the console reads files. */

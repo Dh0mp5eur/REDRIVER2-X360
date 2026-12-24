@@ -17,6 +17,7 @@
 #include "../pad/PsyX_pad.h"
 #include "SDL.h"
 #include "trace.h"
+#include "../../audio/audio.h"
 #include "PsyX/PsyX_render.h"
 #ifdef HOST_VK
 #include "../../render/render.h"
@@ -59,6 +60,7 @@ static void tick(int n)
 			if (held >> 16 & 10) pad->analog[2] = held >> 16 & 8 ? 0 : 255;
 		}
 		if (vsync_callback) vsync_callback();
+		trace_sound(g_vmode);
 	}
 }
 
@@ -149,7 +151,7 @@ int PsyX_Sys_GetVBlankCount() { tick(1); return s_vblanks; }
 
 /* Connected when HOST_PAD (port 1) or HOST_PAD2 (port 2) is set. */
 void PsyX_Pad_InitPad(int port, u_char* data) { if (getenv(port ? "HOST_PAD2" : "HOST_PAD")) s_pads[port] = data; }
-void PsyX_Pad_Vibrate(int, int, unsigned char*, int) {}
+void PsyX_Pad_Vibrate(int, int slot, unsigned char* table, int len) { trace_motors(slot, table, len); }
 int PsyX_Pad_GetStatus(int port, int slot) { return port == 0 && (unsigned)slot < 2 && s_pads[slot]; }
 
 int SDL_ShowSimpleMessageBox(Uint32, const char* title, const char* message, SDL_Window*)

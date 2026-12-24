@@ -7,6 +7,9 @@ class CSoundSource_WaveCache : public CSoundSource_Wave
 {
 	friend class CSoundSource_OpenALCache;
 public:
+	CSoundSource_WaveCache() : m_dataCache(0), m_cacheSize(0) {}
+	virtual ~CSoundSource_WaveCache() { Unload(); }	// [A] its data was never freed
+
 	virtual int     GetSamples(u_char*pOutput, int nSamples, int nOffset, bool bLooping);
 	u_char*			GetDataPtr(int& dataSize) const { dataSize = m_cacheSize; return m_dataCache; }
 

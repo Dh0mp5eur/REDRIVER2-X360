@@ -175,6 +175,8 @@ int SaveReplayToBuffer(char *buffer)
 	header = (REPLAY_SAVE_HEADER*)pt;
 	pt += sizeof(REPLAY_SAVE_HEADER);
 
+	memset((u_char*)header, 0, sizeof(REPLAY_SAVE_HEADER));	// [A] some fields were left as they were in the buffer
+
 	header->magic = DRIVER2_REPLAY_MAGIC;
 	header->GameLevel = GameLevel;
 	header->GameType = GameType;

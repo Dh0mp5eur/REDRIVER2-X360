@@ -18,6 +18,7 @@ CRIFF_Parser::CRIFF_Parser(const char* szFilename)
 
 	RIFFhdr_t header;
 	ReadData(&header, sizeof(header));
+	SwapLE32(&header, 3);
 
 	if ( header.Id != RIFF_ID )
 	{
@@ -57,6 +58,7 @@ CRIFF_Parser::CRIFF_Parser(u_char* pChunkData, int nChunkSize)
 
 	RIFFhdr_t header;
 	ReadData(&header, sizeof(header));
+	SwapLE32(&header, 3);
 
 	if ( header.Id != RIFF_ID )
 	{
@@ -130,6 +132,7 @@ int CRIFF_Parser::ReadInt()
 {
 	int i;
 	ReadData( &i, sizeof(i) );
+	SwapLE32(&i, 1);
 	return i;
 }
 
@@ -177,5 +180,6 @@ bool CRIFF_Parser::ChunkNext()
 bool CRIFF_Parser::ChunkSet()
 {
 	int n = ReadData(&m_curChunk, sizeof(m_curChunk));
+	SwapLE32(&m_curChunk, 2);
 	return n > 0;
 }
