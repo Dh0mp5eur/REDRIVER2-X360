@@ -65,8 +65,10 @@
 #define trap(ode) {printError("EXCEPTION code: %x\n", ode);}
 #elif _MSC_VER >= 1400
 #define trap(ode) {printError("EXCEPTION code: %x\n", ode); __debugbreak();}
-#elif defined(__GNUC__)
+#elif defined(__GNUC__) && (defined(__i386__) || defined(__x86_64__))
 #define trap(ode) {__asm__("int3");}
+#elif defined(__GNUC__)
+#define trap(ode) {__builtin_trap();}
 #else
 #define trap(ode) {_asm int 0x03}
 #endif
