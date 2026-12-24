@@ -10,12 +10,15 @@ OUT="$(cd "$B/../.." && pwd)/build-host"
 name="$1"; shift
 mkdir -p "$OUT/vk" "$OUT/shots"
 log="$OUT/vk.log"
+# One build at a time: several shots may be started together.
+exec 9>"$OUT/vk.lock"; flock 9
 if ! { "$B/shaders/build.sh" "$OUT/shaders" &&
   cmake -S "$B/../host" -B "$OUT/vk" -G Ninja -DCMAKE_TOOLCHAIN_FILE="$B/../host/toolchain-i686.cmake" \
     -DHOST_VK=ON -DDEPS="$DEPS" -DSHADER_DIR="$OUT/shaders" &&
   cmake --build "$OUT/vk" --target redriver2-host -- -j4 -k 0; } >"$log" 2>&1; then
   echo "FAIL, see $log"; grep -E 'error|undefined reference|refused' "$log" | head -20; exit 1
 fi
+exec 9>&-
 rm -f "$OUT/shots/${name}"_*
 # libLLVM has a RUNPATH of its own, which hides the program's.
 export LD_LIBRARY_PATH="$DEPS/lavapipe/root/usr/lib/i386-linux-gnu"
