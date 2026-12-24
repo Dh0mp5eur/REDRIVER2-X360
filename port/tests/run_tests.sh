@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Build both host targets, then check that little and big endian agree.
+# Build both host targets, then check that little and big endian agree: GTE, then
+# frame traces of a few missions. All missions: trace_all.sh.
 B="$(cd "$(dirname "$0")" && pwd)"
 OUT="${HOST_BUILD:-$B/../../build-host}"
-"$B/../host/build.sh" both || exit 1
+("$B/../host/build.sh" le & a=$!; "$B/../host/build.sh" be; b=$?; wait $a && exit $b; exit 1) || exit 1
 "$OUT/le/gte-test" >"$OUT/gte.le.txt" || exit 1
 qemu-ppc "$OUT/be/gte-test" >"$OUT/gte.be.txt" || exit 1
 if cmp -s "$OUT/gte.le.txt" "$OUT/gte.be.txt"; then
@@ -10,3 +11,7 @@ if cmp -s "$OUT/gte.le.txt" "$OUT/gte.be.txt"; then
 else
   echo "gte: DIFF"; diff "$OUT/gte.le.txt" "$OUT/gte.be.txt" | head -20; exit 1
 fi
+
+# LINES_MAX, HOST_TIMEOUT: see trace.sh
+printf '%s\n' "attract 500" "m1 300 -mission 1 -gametype 0" "m9 200 -mission 9 -gametype 0" "m55 300 -mission 55" |
+  HOST_TIMEOUT=150 xargs -P 4 -L1 "$B/trace.sh" || exit 1

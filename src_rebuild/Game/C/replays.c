@@ -107,7 +107,7 @@ void InitPadRecording(void)
 
 
 // [A]
-void SwapReplay(char* buffer, int hasParameters, int toLE)
+void SwapReplay(char* buffer, int hasParameters, int toLE, int numStreams)
 {
 #if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
 	REPLAY_SAVE_HEADER* header = (REPLAY_SAVE_HEADER*)buffer;
@@ -127,7 +127,10 @@ void SwapReplay(char* buffer, int hasParameters, int toLE)
 
 	char* pt = (char*)(header + 1);
 
-	for (int i = 0; i < header->NumReplayStreams; i++)
+	if (numStreams == -1)
+		numStreams = header->NumReplayStreams;
+
+	for (int i = 0; i < numStreams; i++)
 	{
 		REPLAY_STREAM_HEADER* sheader = (REPLAY_STREAM_HEADER*)pt;
 		int size = toLE ? sheader->Size : GetLE32(&sheader->Size);
@@ -230,7 +233,7 @@ int SaveReplayToBuffer(char *buffer)
 		memcpy((u_char*)pt, (u_char*)&MissionStartData, sizeof(MISSION_DATA));
 	}
 
-	SwapReplayToLE(buffer, 1);
+	SwapReplayToLE(buffer, 1, NumPlayers);
 
 #ifdef PSX
 	return 0x3644;		// size?

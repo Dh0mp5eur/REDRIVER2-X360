@@ -23,9 +23,10 @@ extern void InitPadRecording(); // 0x0001A09C
 
 // [A] converts replay in place; files are little-endian.
 // Attract and user replays have parameters and waypoints, cutscenes do not.
-extern void SwapReplay(char* buffer, int hasParameters, int toLE);
-#define SwapReplayFromLE(buffer, hasParameters)		SwapReplay(buffer, hasParameters, 0)
-#define SwapReplayToLE(buffer, hasParameters)		SwapReplay(buffer, hasParameters, 1)
+// numStreams: number of written streams, they can be fewer than the header says.
+extern void SwapReplay(char* buffer, int hasParameters, int toLE, int numStreams);
+#define SwapReplayFromLE(buffer, hasParameters)		SwapReplay(buffer, hasParameters, 0, -1)
+#define SwapReplayToLE(buffer, hasParameters, numStreams)	SwapReplay(buffer, hasParameters, 1, numStreams)
 
 extern int SaveReplayToBuffer(char *buffer); // 0x0001A234
 extern int LoadReplayFromBuffer(char *buffer); // 0x0001A798

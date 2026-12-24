@@ -3,7 +3,7 @@
 #define TRACE_HASH_INIT 2166136261u
 #define TRACE_HASH_MUL 16777619u
 
-extern unsigned g_traceHash, g_traceVRAM;
+extern unsigned g_traceHash, g_traceVRAM, g_traceSound;
 extern int g_tracePrims, g_traceDumping;
 static inline void trace_byte(unsigned v) { g_traceHash = (g_traceHash ^ (v & 255)) * TRACE_HASH_MUL; }
 void trace_print(const char* fmt, ...);

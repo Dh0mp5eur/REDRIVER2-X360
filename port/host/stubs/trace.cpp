@@ -1,12 +1,16 @@
 /* One line per drawn frame: primitives, VRAM uploads and simulation state.
  * HOST_TRACE=file   output; HOST_FRAMES=n  stop after n frames
  * HOST_DUMP=n       also list every primitive of frame n
- * HOST_PAD=seed     scripted pad: pseudo-random driving, never Start or Select
+ * HOST_PAD=seed     scripted pad: pseudo-random driving; from 100, also Start (pause)
+ *                   and Select (map)
  * At the end, the replay, game and config saves go to <file>.{replay,game,config}. */
 #include "driver2.h"
 #include "C/camera.h"
 #include "C/cars.h"
+#include "C/glaunch.h"
 #include "C/loadsave.h"
+#include "C/mission.h"
+#include "C/main.h"
 #include "C/players.h"
 #include "C/replays.h"
 #include <stdarg.h>
@@ -43,7 +47,7 @@ void trace_init()
 unsigned trace_pad(int vblank)
 {
 	/* PSX order: L2 R2 L1 R1 tri circ cross sq, sel L3 R3 start up right down left */
-	enum { CROSS = 0x40, SQUARE = 0x80, CIRCLE = 0x20, TRIANGLE = 0x10, UP = 0x1000, RIGHT = 0x2000, DOWN = 0x4000, LEFT = 0x8000 };
+	enum { CROSS = 0x40, SQUARE = 0x80, CIRCLE = 0x20, TRIANGLE = 0x10, UP = 0x1000, RIGHT = 0x2000, DOWN = 0x4000, LEFT = 0x8000, SELECT = 0x100, START = 0x800 };
 	if (!s_pad) return 0;
 	unsigned r = (vblank / 48 + 1) * 2654435761u ^ (unsigned)s_pad * 40503u;
 	r ^= r >> 15; r *= 2246822519u; r ^= r >> 13;
@@ -52,6 +56,8 @@ unsigned trace_pad(int vblank)
 	if ((r >> 7 & 15) == 0) b |= TRIANGLE;
 	if ((r >> 11 & 15) == 0) b |= CIRCLE;
 	if ((r >> 15 & 15) == 0) b |= DOWN;
+	if (s_pad >= 100 && (r >> 19 & 7) == 0) b = SELECT;
+	if (s_pad >= 100 && (r >> 19 & 7) == 1) b = START;
 	return b;
 }
 
@@ -61,12 +67,20 @@ static unsigned hash_int(unsigned h, int v)
 	return h;
 }
 
-static void save(const char* ext, int (*fn)(char*))
+/* Saves, loads the result back and saves again. */
+static void save(const char* ext, int (*fn)(char*), int (*load)(char*))
 {
 	static char buffer[0x80000];
 	char name[512];
 	memset(buffer, 0, sizeof(buffer));
 	int size = fn(buffer);
+	if (load)
+	{
+		int ok = load(buffer);
+		if (!ok) printf("[host] cannot load the %s back\n", ext);
+		memset(buffer, 0, sizeof(buffer));
+		size = fn(buffer);
+	}
 	snprintf(name, sizeof(name), "%s.%s", s_name, ext);
 	FILE* f = fopen(name, "wb");
 	if (f) { fwrite(buffer, 1, size, f); fclose(f); }
@@ -93,9 +107,9 @@ void trace_frame()
 				cp->ap.model, cp->hd.where.t[0], cp->hd.where.t[1], cp->hd.where.t[2], c);
 			h = hash_int(h, c); cars++;
 		}
-		trace_print("%d cnt %d cam %d %d %d player %d %d %d cars %d %08x prims %d %08x vram %08x\n", s_frame, CameraCnt,
+		trace_print("%d cnt %d cam %d %d %d player %d %d %d cars %d %08x prims %d %08x vram %08x sound %08x\n", s_frame, CameraCnt,
 			camera_position.vx, camera_position.vy, camera_position.vz, player[0].pos[0], player[0].pos[1], player[0].pos[2],
-			cars, h, g_tracePrims, g_traceHash, g_traceVRAM);
+			cars, h, g_tracePrims, g_traceHash, g_traceVRAM, g_traceSound);
 	}
 	g_tracePrims = 0;
 	g_traceHash = TRACE_HASH_INIT;
@@ -105,9 +119,10 @@ void trace_frame()
 	{
 		if (s_out)
 		{
-			save("replay", SaveReplayToBuffer);
-			save("game", (int (*)(char*))SaveGameData);
-			save("config", (int (*)(char*))SaveConfigData);
+			/* Not while playing a replay: PlayerWayRecordPtr has moved on, so camera data would be saved as waypoints. */
+			if (ReplayParameterPtr && !gLoadedReplay) save("replay", SaveReplayToBuffer, 0);
+			save("game", (int (*)(char*))SaveGameData, (int (*)(char*))LoadGameData);
+			save("config", (int (*)(char*))SaveConfigData, (int (*)(char*))LoadConfigData);
 			fclose(s_out);
 		}
 		printf("[host] %d frames done\n", s_frame);

@@ -718,7 +718,7 @@ int CutRec_SaveReplayToBuffer(char* buffer)
 		memcpy((u_char*)pt, (u_char*)&MissionStartData, sizeof(MISSION_DATA));
 	}
 
-	SwapReplayToLE(buffer, 0);
+	SwapReplayToLE(buffer, 0, NumReplayStreams);
 
 	return pt - buffer;
 }

@@ -1034,6 +1034,10 @@ MODEL* GetCarModel(char* src, char** dest, int KeepNormals)
 	return model;
 }
 
+// [A] some car models have polygons with texture set 255 (Chicago, car 9)
+#define CAR_TPAGE(set)		((set) < 128 ? texture_pages[set] : 0)
+#define CAR_CLUT(set, id)	((set) < 128 ? texture_cluts[set][id] : 0)
+
 // [D] [T] [A]
 void buildNewCarFromModel(int index, int detail, char* polySrc, MODEL* model)
 {
@@ -1115,8 +1119,8 @@ void buildNewCarFromModel(int index, int detail, char* polySrc, MODEL* model)
 						POLYFT3* pft3 = (POLYFT3*)polyList;
 									
 						cp->vindices = M_INT_4R(pft3->v0, pft3->v1, pft3->v2, 0);
-						cp->clut_uv0 = M_INT_2(texture_cluts[pft3->texture_set][pft3->texture_id], GetLE16(&pft3->uv0));
-						cp->tpage_uv1 = M_INT_2(texture_pages[pft3->texture_set], GetLE16(&pft3->uv1));
+						cp->clut_uv0 = M_INT_2(CAR_CLUT(pft3->texture_set, pft3->texture_id), GetLE16(&pft3->uv0));
+						cp->tpage_uv1 = M_INT_2(CAR_TPAGE(pft3->texture_set), GetLE16(&pft3->uv1));
 						cp->uv3_uv2 = GetLE16(&pft3->uv2);
 						cp->originalindex = i;
 
@@ -1129,16 +1133,16 @@ void buildNewCarFromModel(int index, int detail, char* polySrc, MODEL* model)
 						POLYFT4* pft4 = (POLYFT4*)polyList;
 
 						cp->vindices = M_INT_4R(pft4->v0, pft4->v1, pft4->v2, 0);
-						cp->clut_uv0 = M_INT_2(texture_cluts[pft4->texture_set][pft4->texture_id], GetLE16(&pft4->uv0));
-						cp->tpage_uv1 = M_INT_2(texture_pages[pft4->texture_set], GetLE16(&pft4->uv1));
+						cp->clut_uv0 = M_INT_2(CAR_CLUT(pft4->texture_set, pft4->texture_id), GetLE16(&pft4->uv0));
+						cp->tpage_uv1 = M_INT_2(CAR_TPAGE(pft4->texture_set), GetLE16(&pft4->uv1));
 						cp->uv3_uv2 = GetLE16(&pft4->uv2);
 						cp->originalindex = i;
 
 						cp++;
 						
 						cp->vindices = M_INT_4R(pft4->v0, pft4->v2, pft4->v3, 0);
-						cp->clut_uv0 = M_INT_2(texture_cluts[polyList[1]][polyList[2]], GetLE16(&pft4->uv0));
-						cp->tpage_uv1 = M_INT_2(texture_pages[polyList[1]], GetLE16(&pft4->uv2));
+						cp->clut_uv0 = M_INT_2(CAR_CLUT(polyList[1], polyList[2]), GetLE16(&pft4->uv0));
+						cp->tpage_uv1 = M_INT_2(CAR_TPAGE(polyList[1]), GetLE16(&pft4->uv2));
 						cp->uv3_uv2 = GetLE16(&pft4->uv3);
 						cp->originalindex = i;
 
@@ -1153,12 +1157,12 @@ void buildNewCarFromModel(int index, int detail, char* polySrc, MODEL* model)
 						carid = GetCarPalIndex(pgt3->texture_set);
 						clut = (carid - 1) * 6 * 32 + pgt3->texture_id * 6;
 
-						civ_clut[carid][pgt3->texture_id][0] = texture_cluts[pgt3->texture_set][pgt3->texture_id];
+						civ_clut[carid][pgt3->texture_id][0] = CAR_CLUT(pgt3->texture_set, pgt3->texture_id);
 						
 						cp->vindices = M_INT_4R(pgt3->v0, pgt3->v1, pgt3->v2, 0);
 						cp->nindices = M_INT_4R(pgt3->n0, pgt3->n1, pgt3->n2, 0);
 						cp->clut_uv0 = M_INT_2(clut, GetLE16(&pgt3->uv0));
-						cp->tpage_uv1 = M_INT_2(texture_pages[pgt3->texture_set], GetLE16(&pgt3->uv1));
+						cp->tpage_uv1 = M_INT_2(CAR_TPAGE(pgt3->texture_set), GetLE16(&pgt3->uv1));
 						cp->uv3_uv2 = GetLE16(&pgt3->uv2);
 						cp->originalindex = i;
 
@@ -1173,12 +1177,12 @@ void buildNewCarFromModel(int index, int detail, char* polySrc, MODEL* model)
 						carid = GetCarPalIndex(pgt4->texture_set);
 						clut = (carid - 1) * 6 * 32 + pgt4->texture_id * 6;
 
-						civ_clut[carid][pgt4->texture_id][0] = texture_cluts[pgt4->texture_set][pgt4->texture_id];
+						civ_clut[carid][pgt4->texture_id][0] = CAR_CLUT(pgt4->texture_set, pgt4->texture_id);
 
 						cp->vindices = M_INT_4R(pgt4->v0, pgt4->v1, pgt4->v2, 0);
 						cp->nindices = M_INT_4R(pgt4->n0, pgt4->n1, pgt4->n2, 0);
 						cp->clut_uv0 = M_INT_2(clut, GetLE16(&pgt4->uv0));
-						cp->tpage_uv1 = M_INT_2(texture_pages[pgt4->texture_set], GetLE16(&pgt4->uv1));
+						cp->tpage_uv1 = M_INT_2(CAR_TPAGE(pgt4->texture_set), GetLE16(&pgt4->uv1));
 						cp->uv3_uv2 = GetLE16(&pgt4->uv2);
 						cp->originalindex = i;
 
@@ -1187,7 +1191,7 @@ void buildNewCarFromModel(int index, int detail, char* polySrc, MODEL* model)
 						cp->vindices = M_INT_4R(pgt4->v0, pgt4->v2, pgt4->v3, 0);
 						cp->nindices = M_INT_4R(pgt4->n0, pgt4->n2, pgt4->n3, 0);
 						cp->clut_uv0 = M_INT_2(clut, GetLE16(&pgt4->uv0));
-						cp->tpage_uv1 = M_INT_2(texture_pages[pgt4->texture_set], GetLE16(&pgt4->uv2));
+						cp->tpage_uv1 = M_INT_2(CAR_TPAGE(pgt4->texture_set), GetLE16(&pgt4->uv2));
 						cp->uv3_uv2 = GetLE16(&pgt4->uv3);
 						cp->originalindex = i;
 
