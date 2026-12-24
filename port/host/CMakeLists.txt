@@ -28,9 +28,10 @@ add_executable(redriver2-host ${SOURCES} ${STUB_SOURCES})
 target_include_directories(redriver2-host PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/compat ${SRC}/Game ${SRC} ${PSY}/include ${PSY}/include/psx ${PSY}/src/psx)
 target_compile_definitions(redriver2-host PRIVATE
-  GAME_REGION=PAL_VERSION BUILD_CONFIGURATION_STRING="Host" NDEBUG)
+  PAL_VERSION BUILD_CONFIGURATION_STRING="Host" NDEBUG)
 # -fsigned-char: PowerPC defaults to unsigned char, the PC game assumes signed.
 target_compile_options(redriver2-host PRIVATE
   -x c++ -std=gnu++11 -O1 -g -fpermissive -w -include cstdarg
-  -fno-strict-aliasing -fwrapv -fsigned-char -ffp-contract=off -fno-pie)
+  -fno-strict-aliasing -fwrapv -fsigned-char -ffp-contract=off -fno-pie
+  -funwind-tables -fasynchronous-unwind-tables)
 target_link_options(redriver2-host PRIVATE -static -no-pie)

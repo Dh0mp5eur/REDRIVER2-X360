@@ -2,6 +2,10 @@
  * asks for it, so two builds given the same inputs see the same vblanks. */
 #include <stdio.h>
 #include <stdarg.h>
+#include <execinfo.h>
+#include <signal.h>
+#include <stdlib.h>
+#include <unistd.h>
 #include "psx/types.h"
 #include "psx/libgte.h"
 #include "psx/libgpu.h"
@@ -27,6 +31,17 @@ static void tick(int n)
 	while (n-- > 0) { s_vblanks++; if (vsync_callback) vsync_callback(); }
 }
 
+/* Raw return addresses; resolve them with addr2line -Cfie <binary>. */
+static void crash_handler(int sig)
+{
+	void* frames[32];
+	int n = backtrace(frames, 32);
+	fprintf(stderr, "[host] signal %d at vblank %d, backtrace:", sig, s_vblanks);
+	for (int i = 0; i < n; i++) fprintf(stderr, " %p", frames[i]);
+	fprintf(stderr, "\n");
+	_exit(128 + sig);
+}
+
 static void log_line(const char* level, const char* fmt, va_list ap)
 {
 	printf("[%s] ", level);
@@ -41,7 +56,15 @@ LOGGER(PsyX_Log_Info, "info")
 LOGGER(PsyX_Log_Warning, "warn")
 LOGGER(PsyX_Log_Error, "error")
 
-void PsyX_Initialise(char* name, int, int, int) { printf("[host] %s, headless\n", name); }
+void PsyX_Initialise(char* name, int, int, int)
+{
+	printf("[host] %s, headless\n", name);
+	signal(SIGSEGV, crash_handler);
+	signal(SIGBUS, crash_handler);
+	signal(SIGFPE, crash_handler);
+	signal(SIGILL, crash_handler);
+	signal(SIGABRT, crash_handler);
+}
 void PsyX_Shutdown(void) {}
 void PsyX_GetScreenSize(int* w, int* h) { *w = 640; *h = 480; }
 void PsyX_SetCursorPosition(int, int) {}
