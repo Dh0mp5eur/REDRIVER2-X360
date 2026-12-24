@@ -1028,6 +1028,8 @@ char PsyX_BeginScene(void)
 	return 1;
 }
 
+unsigned Render_idleUS;	/* spent by the game waiting for its time; the system adds to it */
+
 static void log_stats()
 {
 	static unsigned last, lastFrame;
@@ -1038,9 +1040,10 @@ static void log_stats()
 	if (now - last < 5000000) return;
 	const unsigned f = s_stats.frames;
 	PsyX_Log_Info("[render] %u frames in %u ms (longest %u us); per frame: %u draws, %u triangles, %u passes, "
-		"%u.%u uploads, %u KB, %u us waiting for the GPU, %u us for the display; %u submits\n",
+		"%u.%u uploads, %u KB, %u us waiting for the GPU, %u us for the display, %u us idle; %u submits\n",
 		f, (now - last) / 1000, s_stats.longestUS, s_stats.draws / f, s_stats.triangles / f, s_stats.passes / f,
-		s_stats.uploads / f, s_stats.uploads * 10 / f % 10, s_stats.uploadKB / f, s_stats.waitUS / f, s_stats.acquireUS / f, s_stats.submits);
+		s_stats.uploads / f, s_stats.uploads * 10 / f % 10, s_stats.uploadKB / f, s_stats.waitUS / f, s_stats.acquireUS / f, Render_idleUS / f, s_stats.submits);
+	Render_idleUS = 0;
 	memset(&s_stats, 0, sizeof(s_stats));
 	last = now;
 }

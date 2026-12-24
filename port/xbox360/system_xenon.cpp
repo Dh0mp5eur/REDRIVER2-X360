@@ -130,6 +130,8 @@ static uint64_t nanoseconds()
 	return now.tv_sec * 1000000000ull + now.tv_nsec;
 }
 
+static unsigned microseconds() { return (unsigned)(nanoseconds() / 1000); }
+
 static void update_motors();
 
 /* The console's vertical blanks at the game's rate, 50 or 60 a second, whatever
@@ -158,17 +160,28 @@ int PsyX_Sys_SetVMode(int mode) { const int old = g_vmode; g_vmode = mode; retur
 int PsyX_Sys_GetVBlankCount()
 {
 	/* The game waits by asking again and again: let go of the core now and then. */
-	static int last, asked;
+	static int last, asked, polls;
+	static unsigned since;
 	const int now = s_vblanks;
-	if (now != last) { last = now; asked = 0; }
-	else if (++asked > 64) { xsdk_thread_sleep(1); asked = 0; }
+	if (now != last)
+	{
+		if (polls > 8) Render_idleUS += microseconds() - since;
+		last = now; asked = polls = 0;
+	}
+	else
+	{
+		if (++polls == 8) since = microseconds();
+		if (++asked > 64) { xsdk_thread_sleep(1); asked = 0; }
+	}
 	return s_vblanks;
 }
 
 void PsyX_WaitForTimestep(int count)
 {
 	static int last;
+	const unsigned from = microseconds();
 	while (s_vblanks - last < count) xsdk_thread_sleep(1);
+	Render_idleUS += microseconds() - from;
 	last = s_vblanks;
 }
 
