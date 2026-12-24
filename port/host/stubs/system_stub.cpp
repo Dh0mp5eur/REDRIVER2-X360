@@ -30,17 +30,18 @@ int g_vmode = -1;
 extern void (*vsync_callback)(void);
 static int s_vblanks;
 
-static u_char* s_pad;
+static u_char* s_pads[2];
 
 static void tick(int n)
 {
 	while (n-- > 0)
 	{
 		s_vblanks++;
-		if (s_pad)
+		for (int i = 0; i < 2; i++)
 		{
-			unsigned b = ~trace_pad(s_vblanks);
-			PADRAW* pad = (PADRAW*)s_pad;
+			if (!s_pads[i]) continue;
+			unsigned b = ~trace_pad(s_vblanks + i * 100000);
+			PADRAW* pad = (PADRAW*)s_pads[i];
 			pad->status = 0; pad->id = 0x73;
 			pad->buttons[0] = b >> 8; pad->buttons[1] = b;
 			memset(pad->analog, 128, 4);
@@ -118,10 +119,10 @@ int PsyX_Sys_SetVMode(int mode) { int old = g_vmode; g_vmode = mode; return old;
 int PsyX_Sys_GetVBlankCount() { tick(1); return s_vblanks; }
 }
 
-/* Only port 1, connected when HOST_PAD is set. */
-void PsyX_Pad_InitPad(int port, u_char* data) { if (port == 0 && getenv("HOST_PAD")) s_pad = data; }
+/* Connected when HOST_PAD (port 1) or HOST_PAD2 (port 2) is set. */
+void PsyX_Pad_InitPad(int port, u_char* data) { if (getenv(port ? "HOST_PAD2" : "HOST_PAD")) s_pads[port] = data; }
 void PsyX_Pad_Vibrate(int, int, unsigned char*, int) {}
-int PsyX_Pad_GetStatus(int port, int slot) { return s_pad && port == 0 && slot == 0; }
+int PsyX_Pad_GetStatus(int port, int slot) { return port == 0 && (unsigned)slot < 2 && s_pads[slot]; }
 
 int SDL_ShowSimpleMessageBox(Uint32, const char* title, const char* message, SDL_Window*)
 {

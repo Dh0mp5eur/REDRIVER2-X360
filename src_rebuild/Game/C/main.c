@@ -1709,6 +1709,7 @@ void PrintCommandLineArguments()
 		"  -playercar <number>, -player2car <number> : set player wanted car\n"
 		"  -chase <number> : using specified chase number for mission\n"
 		"  -mission <number> : starts specified mission\n"
+		"  -gametype <number> : game type of the specified mission\n"
 #endif // DEBUG_OPTIONS
 		"  -replay <filename.d2rp> : starts replay from file\n"
 #ifdef CUTSCENE_RECORDER
@@ -2000,6 +2001,16 @@ int redriver2_main(int argc, char** argv)
 
 			GameType = GAME_TAKEADRIVE;
 			SetState(STATE_GAMELAUNCH);
+		}
+		else if (!strcmp(argv[i], "-gametype"))	// [A] use after -mission
+		{
+			if (argc - i < 2)
+			{
+				printError("-gametype missing number argument!");
+				return -1;
+			}
+			GameType = (GAMETYPE)atoi(argv[i + 1]);
+			i++;
 		}
 #endif // _DEBUG_OPTIONS
 		else if (!strcmp(argv[i], "-replay"))
