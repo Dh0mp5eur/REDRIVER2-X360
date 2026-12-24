@@ -44,3 +44,4 @@ src_rebuild/build*
 src_rebuild/*.make
 src_rebuild/Makefile
 build-host/
+build-xbox360/
