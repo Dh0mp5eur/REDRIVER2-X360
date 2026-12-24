@@ -4,6 +4,7 @@
  * HOST_PAD=seed     scripted pad: pseudo-random driving; from 100, also Start (pause)
  *                   and Select (map)
  * HOST_KEYS="300:40 420:4000"  presses these buttons, in hexadecimal (see trace_pad),
+ *                   10000 20000 40000 80000: left stick up, right, down, left;
  *                   for 4 vblanks from each vblank given; needs HOST_PAD, whose own
  *                   buttons it replaces
  * At the end, the replay, game and config saves go to <file>.{replay,game,config}. */

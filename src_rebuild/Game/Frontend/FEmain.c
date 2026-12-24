@@ -1327,6 +1327,13 @@ void LoadFrontendScreens(int full)
 		}
 
 #ifndef PSX
+		// [A] the disc has them in English only
+		for (int i = 0; i < iNumScreens; i++)
+		{
+			for (int j = 0; j < PsxScreens[i].numButtons; j++)
+				TranslateMenuText(PsxScreens[i].buttons[j].Name, sizeof(PsxScreens[i].buttons[j].Name));
+		}
+
 		// [A] SCREEN HACKS
 		// Time of day extended screen
 		PsxScreens[3].userFunctionNum = 22;			// TimeOfDaySelectScreen

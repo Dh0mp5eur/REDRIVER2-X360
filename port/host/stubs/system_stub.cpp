@@ -50,11 +50,13 @@ static void tick(int n)
 		for (int i = 0; i < 2; i++)
 		{
 			if (!s_pads[i]) continue;
-			unsigned b = ~trace_pad(s_vblanks + i * 100000);
+			const unsigned held = trace_pad(s_vblanks + i * 100000), b = ~held;
 			PADRAW* pad = (PADRAW*)s_pads[i];
 			pad->status = 0; pad->id = 0x73;
 			pad->buttons[0] = b >> 8; pad->buttons[1] = b;
 			memset(pad->analog, 128, 4);
+			if (held >> 16 & 5) pad->analog[3] = held >> 16 & 1 ? 0 : 255;
+			if (held >> 16 & 10) pad->analog[2] = held >> 16 & 8 ? 0 : 255;
 		}
 		if (vsync_callback) vsync_callback();
 	}

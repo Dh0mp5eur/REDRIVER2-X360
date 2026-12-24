@@ -146,6 +146,40 @@ void SetDuplicatePadData(char *buffer, int size)
 	DuplicatePadData.size = 0;
 }
 
+#ifndef PSX
+#include "state.h"
+#include "../Frontend/FEmain.h"
+
+// [A] in the frontend, the pause menu and its map, the left stick is the D-pad too
+static ushort MenuStickButtons(int pad, PADRAW* pData)
+{
+	static ushort held[2];
+	extern void (*gCurrentState)(void* param);
+	int x, y, limit;
+
+	if (!pauseflag && gCurrentState != State_FrontEnd || pData->id >> 4 != 7)
+	{
+		held[pad] = 0;
+		return 0;
+	}
+
+	x = pData->analog[2] - 128;
+	y = pData->analog[3] - 128;
+
+	// one direction at a time, let go of nearer the centre than it's taken
+	limit = held[pad] ? 40 : 72;
+
+	if (ABS(x) < limit && ABS(y) < limit)
+		held[pad] = 0;
+	else if (ABS(x) > ABS(y))
+		held[pad] = x < 0 ? MPAD_D_LEFT : MPAD_D_RIGHT;
+	else
+		held[pad] = y < 0 ? MPAD_D_UP : MPAD_D_DOWN;
+
+	return held[pad];
+}
+#endif
+
 // [D] [T]
 void MapPad(int pad, PADRAW *pData)
 {
@@ -177,6 +211,10 @@ void MapPad(int pad, PADRAW *pData)
 
 	mapped = Pads[pad].direct;
 	buttons = ~((pData->buttons[0] << 8) | (pData->buttons[1])) & 0xffff;
+
+#ifndef PSX
+	buttons |= MenuStickButtons(pad, pData);
+#endif
 
 	Pads[pad].direct = buttons;
 	Pads[pad].dirnew = buttons & ~mapped;
