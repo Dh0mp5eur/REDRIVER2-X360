@@ -131,7 +131,11 @@ void PrintXASubtitles(int yPos)
 	if (gPlaying == 0 || g_wavData == NULL)
 		return;
 
+#ifdef PAL_VERSION
+	int curTime = (VSync(-1) - gXASubtitleTime) * 20;	// milliseconds
+#else
 	int curTime = (VSync(-1) - gXASubtitleTime) * 17;
+#endif
 
 	// find subtitles
 	for(int i = 0; i < gNumXASubtitles; i++)

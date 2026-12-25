@@ -10,7 +10,7 @@
 
 #define HOME_ENV "USERPROFILE"
 
-void FS_FixPathSlashes(char* pathbuff)
+static void fix_slashes(char* pathbuff)
 {
     while (*pathbuff)
     {
@@ -26,7 +26,7 @@ void FS_FixPathSlashes(char* pathbuff)
 #include <glob.h>		// glob(), globfree()
 #include <malloc.h>
 
-void FS_FixPathSlashes(char* pathbuff)
+static void fix_slashes(char* pathbuff)
 {
     while (*pathbuff)
     {
@@ -36,6 +36,72 @@ void FS_FixPathSlashes(char* pathbuff)
     }
 }
 #endif
+
+#include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
+
+extern char gDataFolder[32];
+extern int gUserLanguage;
+
+/* A language may have files of its own, in the data folder's FR and so on, laid out as
+ * the others. FILES.TXT there names them, one a line, sorted: port/tools/language_pack.py. */
+static int compare_names(const void* a, const void* b) { return strcmp(*(const char* const*)a, *(const char* const*)b); }
+
+static void use_language(char* path)
+{
+    static const char* const folders[] = { 0, "IT", "GE", "FR", "SP" };
+    enum { MOST = 256 };
+    static char list[8192];
+    static const char* names[MOST];
+    static int language, count;
+
+    if (gUserLanguage <= 0 || gUserLanguage >= 5) return;
+    const char* folder = folders[gUserLanguage];
+    char start[40];
+    strcpy(start, gDataFolder);
+    fix_slashes(start);
+    const int root = strlen(start);
+
+    if (language != gUserLanguage)
+    {
+        char name[64];
+        language = gUserLanguage;
+        count = 0;
+        sprintf(name, "%s%s/FILES.TXT", gDataFolder, folder);
+        fix_slashes(name);
+        if (FILE* f = fopen(name, "rb"))
+        {
+            list[fread(list, 1, sizeof(list) - 1, f)] = 0;
+            fclose(f);
+            for (char* n = strtok(list, "\r\n"); n && count < MOST; n = strtok(0, "\r\n")) names[count++] = n;
+            qsort(names, count, sizeof(names[0]), compare_names);
+        }
+    }
+    if (!count || strncmp(path, start, root)) return;
+
+    char wanted[256];
+    int i = 0;
+    for (const char* c = path + root; *c; c++, i++)
+    {
+        if (i == sizeof(wanted) - 1) return;
+        wanted[i] = *c == '\\' ? '/' : *c;
+    }
+    wanted[i] = 0;
+    const char* key = wanted;
+    if (!bsearch(&key, names, count, sizeof(names[0]), compare_names)) return;
+    memmove(path + root + 3, path + root, i + 1);
+    memcpy(path + root, folder, 2);
+    path[root + 2] = '/';
+    fix_slashes(path);
+}
+
+/* The path of a game file, for this system and in the player's language. */
+void FS_FixPathSlashes(char* pathbuff)
+{
+    fix_slashes(pathbuff);
+    use_language(pathbuff);
+}
 
 struct FS_FINDDATA
 {
