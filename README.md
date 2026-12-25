@@ -12,7 +12,8 @@ Le README d'origine de REDRIVER2 est dans [README.REDRIVER2.md](README.REDRIVER2
 - Vidéos avec sous-titres, musique, bruitages, voix, vibrations
 - Sauvegardes et replays, au même format que REDRIVER2 sur PC
 - Image en 1280x720, 25 images par seconde, la cadence du jeu PAL
-- Textes dans la langue de la console : français, anglais, allemand, italien, espagnol
+- Textes du jeu dans la langue de la console : français, anglais, allemand, italien, espagnol (pour les menus, voir ci-dessous)
+- Menus en anglais, ou en français avec les disques français : ce sont les textes d'origine des disques
 - Voix, vidéos et textes des missions en français, avec les disques français
 
 ## Ce qui est testé
@@ -76,7 +77,7 @@ cp -r data/DRIVER2 data/config.ini ../game/run/
 
 ### Version française
 
-À faire après l'étape précédente. Les fichiers anglais restent : le jeu prend les français quand la console est réglée en français.
+À faire après l'étape précédente. Les fichiers anglais restent : le jeu prend les français (menus compris) quand la console est réglée en français.
 
 <!-- french -->
 ```

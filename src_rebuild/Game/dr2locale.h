@@ -273,7 +273,6 @@ extern char* gMissionLangTable[MAX_LANGUAGE_TEXT];
 extern int InitStringMng();
 extern void DeinitStringMng();
 extern int InitStringLanguage(char* filename, int mission);
-extern void TranslateMenuText(char* text, int size);
 
 #else
 

@@ -116,57 +116,6 @@ void DeinitStringMng()
 	gMisssionLanguageBuffer = NULL;
 }
 
-// [A] Replaces a frontend screen's text by its line "English=Translation" of LANG\\xx_MENU.LTXT
-void TranslateMenuText(char* text, int size)
-{
-	static char* table = NULL;
-	static int tableLanguage = 0;		// English needs none
-	char filename[80];
-	int len;
-
-	if (tableLanguage != gUserLanguage)
-	{
-		tableLanguage = gUserLanguage;
-		free(table);
-		table = NULL;
-
-		sprintf(filename, "%sLANG\\%s_MENU.LTXT", gDataFolder, LanguageNames[gUserLanguage]);
-		FS_FixPathSlashes(filename);
-
-		FILE* fp = fopen(filename, "rb");
-		if (fp)
-		{
-			fseek(fp, 0, SEEK_END);
-			len = ftell(fp);
-			fseek(fp, 0, SEEK_SET);
-
-			table = (char*)malloc(len + 1);
-			len = fread(table, 1, len, fp);
-			table[len] = 0;
-			fclose(fp);
-		}
-	}
-
-	len = strcspn(text, "\r\n");
-	if (!table || !len)
-		return;
-
-	for (char* line = table; *line; line += strcspn(line, "\n"), line += *line == '\n')
-	{
-		if (strncmp(line, text, len) || line[len] != '=')
-			continue;
-
-		line += len + 1;
-		len = strcspn(line, "\r\n");
-		if (len > size - 1)
-			len = size - 1;
-
-		memcpy(text, line, len);
-		text[len] = 0;
-		return;
-	}
-}
-
 // [D] Driver 1 PC function
 int InitStringLanguage(char *filename, int mission)
 {
