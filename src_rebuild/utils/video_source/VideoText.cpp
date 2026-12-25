@@ -83,6 +83,10 @@ void PrintFMVText(char *str, int x, short y, int brightness)
 		}
 		else
 		{
+			// [A] without the last row, empty in every character: below the font's
+			// last ones is its palette, which a smoothed picture would show
+			const int h = fmvFontUV[chr].h - 1;
+
 			setPolyFT4(poly);
 			
 			poly->x0 = x_ofs;
@@ -90,17 +94,17 @@ void PrintFMVText(char *str, int x, short y, int brightness)
 			poly->x1 = x_ofs + fmvFontUV[chr].w;
 			poly->y1 = y;
 			poly->x2 = x_ofs;
-			poly->y2 = y + fmvFontUV[chr].h;
+			poly->y2 = y + h;
 			poly->x3 = x_ofs + fmvFontUV[chr].w;
-			poly->y3 = y + fmvFontUV[chr].h;
+			poly->y3 = y + h;
 			poly->u0 = fmvFontUV[chr].u;
 			poly->v0 = fmvFontUV[chr].v;
 			poly->u1 = fmvFontUV[chr].u + fmvFontUV[chr].w;
 			poly->v1 = fmvFontUV[chr].v;
 			poly->u2 = fmvFontUV[chr].u;
-			poly->v2 = fmvFontUV[chr].v + fmvFontUV[chr].h;
+			poly->v2 = fmvFontUV[chr].v + h;
 			poly->u3 = fmvFontUV[chr].u + fmvFontUV[chr].w;
-			poly->v3 = fmvFontUV[chr].v + fmvFontUV[chr].h;
+			poly->v3 = fmvFontUV[chr].v + h;
 			poly->tpage = getTPage(0,0, 960, 0);
 			poly->clut = getClut(960, 72);
 
