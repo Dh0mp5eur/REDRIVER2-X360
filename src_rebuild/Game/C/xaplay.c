@@ -312,6 +312,7 @@ void PlayXA(int num, int index)
 		FS_FixPathSlashes(fileName);
 
 		FILE* fp = fopen(fileName, "rb");
+		gNumXASubtitles = 0;	// none, if the voice has no file
 
 		if (fp)
 		{

@@ -35,7 +35,7 @@ Rien dans le programme n'est propre à ABadAvatar : il devrait se lancer aussi s
 Limites connues :
 
 - En écran partagé, les scènes les plus chargées de Chicago descendent à 24,5 images par seconde.
-- Les disques n'ont pas de sous-titres pour les voix entendues en ville. Ceux en français sont traduits de l'anglais et leur minutage est estimé : ils peuvent différer de ce qui est dit.
+- Les disques n'ont pas de sous-titres pour les voix entendues en ville : avec les voix françaises, aucun n'est affiché. En anglais, ce sont ceux de REDRIVER2.
 
 ## Ce qu'il faut
 

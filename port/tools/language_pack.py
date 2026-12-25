@@ -5,8 +5,9 @@ Only what differs from the game's own is copied: movies, subtitles, voices, miss
 pictures with text, and the menus (DATA/SCRS.BIN). The game takes them when the console is in that language
 (utils/fs.cpp). Left out: the PS1's programs.
 Usage: python3 -I language_pack.py DRIVER2 FR DISC1 DISC2 VOICES
-DISC1, DISC2: made by extract_disc.py; VOICES: by extract_xa.py. DRIVER2/FR/XA/*.SBN
-already there (subtitles of the voices, data/DRIVER2/FR in this repository) are kept.
+DISC1, DISC2: made by extract_disc.py; VOICES: by extract_xa.py. The discs have no
+subtitles for these voices: their .SBN names are listed with no file, so that the game
+shows none rather than the English ones.
 """
 import filecmp
 import os
@@ -38,8 +39,7 @@ def main(game, language, disc1, disc2, voices):
                 shutil.copyfile(source, to)
                 names.add(name)
                 size += os.path.getsize(to)
-    for folder, _, files in os.walk(os.path.join(out, "XA")):
-        names |= {"XA/" + f for f in files if f.endswith(".SBN")}
+    names |= {n[:-4] + ".SBN" for n in names if n.startswith("XA/") and n.endswith(".wav")}
     with open(os.path.join(out, "FILES.TXT"), "w") as f:
         f.write("".join(n + "\n" for n in sorted(names)))
     print(f"{len(names)} files, {size >> 20} MB")
