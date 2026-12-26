@@ -27,7 +27,7 @@ C'est un portage non officiel, fait par un fan. Le README d'origine de REDRIVER2
 | Sortie 4:3 | **Non testé** |
 | Chicago, La Havane | Testé |
 | Las Vegas, Rio | Testé |
-| Préparation des fichiers sur la console | Testée avec les disques français ; les anglais vérifiés sur PC |
+| Préparation des fichiers sur la console | Testé, disques français et anglais |
 | Histoire complète | Début testé sur la console ; premières secondes de 21 missions vérifiées sur PC |
 | Disques NTSC (États-Unis, Japon) | Non pris en charge |
 

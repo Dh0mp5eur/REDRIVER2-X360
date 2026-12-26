@@ -27,7 +27,7 @@ This is an unofficial, fan-made port. REDRIVER2's own README is kept in [README.
 | 4:3 output | **Not tested** |
 | Chicago, Havana | Tested |
 | Las Vegas, Rio | Tested |
-| Making the files on the console | Tested with the French discs; the English ones checked on PC |
+| Making the game's files on the console | Tested, English and French discs |
 | Whole story | Beginning tested on the console; the first seconds of 21 missions checked on PC |
 | NTSC discs (USA, Japan) | Not supported |
 
