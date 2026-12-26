@@ -2,13 +2,16 @@
 """Copy the game to the console over FTP, then check sizes.
 
 Usage: XBOX_HOST=<ip> XBOX_USER=<user> XBOX_PASS=<password> XBOX_DIR=<folder on the console>
-       port/xbox360/deploy.py [new] [discs IMAGE1 IMAGE2 | log]
+       port/xbox360/deploy.py [new] [discs IMAGE1 IMAGE2 | log | art omni360|aurora|both]
 
 discs   default.xex, the repository's own game files and your two disc images (.bin or .cue, one
         language, any order), which become disc1.bin and disc2.bin on the console: it makes the game's
         files from them at the first start, then deletes them. On the PC they are only read.
 nothing default.xex and the game folder made by prepare.py: XBOX_RUN, ../game/run by default.
 log     print default.log.
+art     Driver 2's pictures for these dashboards, downloaded from LaunchBox: see artwork.py. Needs Pillow,
+        not XBOX_DIR. The pictures they replace are first copied to ../artworks/backup (ARTWORK_DIR to
+        change ../artworks). The dashboards are looked for; OMNI360_DIR and AURORA_DIR give their folders.
 new     create XBOX_DIR if the console lacks it.
 
 Only missing files and files of another size are sent, so a copy that was cut off goes on with the
@@ -57,12 +60,24 @@ def disc_files(paths):
     return local
 
 
+def art(which):
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    sys.dont_write_bytecode = True
+    import artwork
+    try:
+        return artwork.main(which, lambda: Console(game=False).ftp,
+                            Path(os.environ.get("ARTWORK_DIR", REPO.parent / "artworks")))
+    except (artwork.Failure, *ftplib.all_errors) as e:
+        fail(e)
+
+
 class Console:
-    def __init__(self):
-        missing = [v for v in ("XBOX_HOST", "XBOX_USER", "XBOX_PASS", "XBOX_DIR") if not os.environ.get(v)]
+    def __init__(self, game=True):
+        needed = ("XBOX_HOST", "XBOX_USER", "XBOX_PASS") + (("XBOX_DIR",) if game else ())
+        missing = [v for v in needed if not os.environ.get(v)]
         if missing:
             fail("set " + ", ".join(missing) + " (see the top of this script)")
-        self.base = os.environ["XBOX_DIR"].rstrip("/")
+        self.base = os.environ["XBOX_DIR"].rstrip("/") if game else ""
         self.ftp = ftplib.FTP(os.environ["XBOX_HOST"], os.environ["XBOX_USER"], os.environ["XBOX_PASS"], timeout=60)
 
     def cwd(self, folder=""):
@@ -118,6 +133,10 @@ def main():
     new = args[:1] == ["new"]
     if new:
         args = args[1:]
+    if args[:1] == ["art"]:
+        if new or len(args) != 2 or args[1] not in ("omni360", "aurora", "both"):
+            fail("art takes one word: deploy.py art omni360|aurora|both")
+        return art(args[1])
     if args == ["log"]:
         console = Console()
         if not console.cwd():

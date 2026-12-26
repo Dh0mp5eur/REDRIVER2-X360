@@ -107,6 +107,23 @@ Sous Windows, double-cliquez sur `port\tools\prepare.bat` et choisissez vos deux
 
 Copiez ensuite `default.xex` et tout le contenu de `../game/run` dans un même dossier de la console, sans les `.bin`. `deploy.py new`, sans `discs`, le fait par FTP ; ne mettez plus `new` les fois suivantes.
 
+### Images pour Omni360 et Aurora
+
+Les dashboards n'affichent pas d'image du jeu d'eux-mêmes. Cette commande télécharge sa jaquette, son fond et son logo depuis la [LaunchBox Games Database](https://gamesdb.launchbox-app.com/games/images/499-driver-2-the-wheelman-is-back), les adapte et les envoie par FTP :
+
+```bash
+sudo apt install python3-pil     # une fois ; ailleurs : python3 -m pip install Pillow
+XBOX_HOST=<adresse> XBOX_USER=<nom> XBOX_PASS=<mot de passe> port/xbox360/deploy.py art both
+```
+
+- Écrivez `omni360` ou `aurora` à la place de `both` pour un seul des deux.
+- Pour Aurora, laissez-le d'abord détecter le jeu : le script trouve ensuite tout seul le dossier du jeu.
+- Seules les images de Driver 2 sont remplacées. Celles déjà présentes sont d'abord copiées dans `../artworks/backup/`, dans les mêmes dossiers que sur la console : renvoyez-les par FTP pour revenir en arrière. Les captures d'écran d'Aurora ne sont pas touchées.
+- Si un dashboard n'est pas trouvé, donnez son dossier sur la console dans `OMNI360_DIR` ou `AURORA_DIR`.
+- Redémarrez le dashboard pour voir les images.
+
+Ces images appartiennent à leurs ayants droit. Ce dépôt ne contient que leurs liens ; il ne faut les ajouter ni au dépôt, ni à une version publiée.
+
 ## Commandes
 
 | Manette | En voiture | À pied |
@@ -166,6 +183,7 @@ port/tests/trace_all.sh     # 74 scénarios, environ 5 minutes ; après run_test
 port/tests/gpu.sh           # sommets envoyés à la puce graphique
 port/tests/video.sh         # vidéos
 port/tests/prepare.sh       # premier lancement, avec les quatre images anglaises et françaises
+port/tests/artwork.py       # deploy.py art, avec une fausse console ; demande Pillow
 ```
 
 Après un plantage sur la console, `port/xbox360/where.sh default.log` donne les lignes de code en cause. Il faut la compilation qui a planté.

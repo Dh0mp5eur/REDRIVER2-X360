@@ -107,6 +107,23 @@ On Windows, double-click `port\tools\prepare.bat` and choose your two discs one 
 
 Then copy `default.xex` and everything in `../game/run` to one folder on the console, without the `.bin` files. `deploy.py new`, without `discs`, does it over FTP; leave `new` out the next times.
 
+### Pictures for Omni360 and Aurora
+
+The dashboards show no picture for the game by themselves. This command downloads its cover, background and logo from the [LaunchBox Games Database](https://gamesdb.launchbox-app.com/games/images/499-driver-2-the-wheelman-is-back), adapts them, and sends them over FTP:
+
+```bash
+sudo apt install python3-pil     # once; elsewhere: python3 -m pip install Pillow
+XBOX_HOST=<address> XBOX_USER=<name> XBOX_PASS=<password> port/xbox360/deploy.py art both
+```
+
+- Write `omni360` or `aurora` instead of `both` for only one of them.
+- For Aurora, let it detect the game first: the script then finds the game's folder by itself.
+- Only Driver 2's pictures are replaced. Those already there are first copied to `../artworks/backup/`, in the same folders as on the console: send them back over FTP to undo. Screenshots in Aurora are left alone.
+- If a dashboard is not found, give its folder on the console in `OMNI360_DIR` or `AURORA_DIR`.
+- Restart the dashboard to see the pictures.
+
+These pictures belong to their respective owners. This repository contains only the links to them, and they must not be added to it or to a release.
+
 ## Controls
 
 | Controller | Driving | On foot |
@@ -166,6 +183,7 @@ port/tests/trace_all.sh     # 74 scenarios, about 5 minutes; after run_tests.sh
 port/tests/gpu.sh           # vertices sent to the graphics chip
 port/tests/video.sh         # movies
 port/tests/prepare.sh       # first start, from the four English and French images
+port/tests/artwork.py       # deploy.py art, against a made-up console; needs Pillow
 ```
 
 After a crash on the console, `port/xbox360/where.sh default.log` gives the lines of code involved. It needs the build that crashed.
