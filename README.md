@@ -69,7 +69,7 @@ python3 -I port/tools/prepare.py /path/to/disc1.bin /path/to/disc2.bin
 
 On Windows, double-click `port\tools\prepare.bat` and choose your two discs one after the other, or drop both files onto it. It needs [Python 3](https://www.python.org/downloads/).
 
-- Both discs must be of the same language. The French discs alone are tested on PC, **not on the console yet**.
+- Both discs must be of the same language.
 - To make the files again, first delete or rename `../game/run/DRIVER2`.
 - Italian, German and Spanish discs are not recognised yet.
 

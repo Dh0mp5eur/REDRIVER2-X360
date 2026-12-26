@@ -69,7 +69,7 @@ python3 -I port/tools/prepare.py /chemin/vers/disque1.bin /chemin/vers/disque2.b
 
 Sous Windows, double-cliquez sur `port\tools\prepare.bat` et choisissez vos deux disques l'un après l'autre, ou déposez les deux fichiers dessus. Il faut [Python 3](https://www.python.org/downloads/).
 
-- Les deux disques doivent être de la même langue. Les disques français seuls sont testés sur PC, **pas encore sur la console**.
+- Les deux disques doivent être de la même langue.
 - Pour refaire les fichiers, supprimez ou renommez d'abord `../game/run/DRIVER2`.
 - Les disques italiens, allemands et espagnols ne sont pas encore reconnus.
 
