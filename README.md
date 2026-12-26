@@ -179,8 +179,10 @@ Nothing here is started or promised.
 
 - **US version (NTSC).** REDRIVER2's code already handles it. The port still has to recognise the US discs, run at that version's 60 Hz and 30 frames per second, and be tested with them.
 - **Discs in other languages.** The Italian, German and Spanish texts that come with REDRIVER2 are already here, but the European discs in these languages are not recognised yet.
+- **Controls closer to an Xbox 360 game.** The layout is still the PlayStation's: you accelerate with A, and the triggers are only on or off. The idea is a layout with the accelerator and brake on the triggers, progressive if the game allows it.
+- **Better graphics.** To be studied: what the console can add, such as smoother edges, without losing the 25 frames per second.
 
-Both need someone who owns these discs to test them. If you do and want to help, [open an issue](https://github.com/Dh0mp5eur/REDRIVER2-X360/issues). Please never post the discs' files.
+The first two need someone who owns these discs to test them. If you do and want to help, [open an issue](https://github.com/Dh0mp5eur/REDRIVER2-X360/issues). Please never post the discs' files.
 
 ## For developers
 

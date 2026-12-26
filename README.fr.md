@@ -179,8 +179,10 @@ Rien de ceci n'est commencé ni promis.
 
 - **Version américaine (NTSC).** Le code de REDRIVER2 la gère déjà. Il reste à reconnaître les disques américains, à faire tourner le portage à la cadence de cette version (60 Hz, 30 images par seconde) et à l'essayer avec ces disques.
 - **Disques dans d'autres langues.** Les textes italiens, allemands et espagnols fournis par REDRIVER2 sont déjà présents, mais les disques européens dans ces langues ne sont pas encore reconnus.
+- **Manette mieux adaptée à la Xbox 360.** La disposition est encore celle de la PlayStation : on accélère avec A, et les gâchettes sont seulement « appuyées » ou « relâchées ». L'idée est une disposition avec l'accélérateur et le frein sur les gâchettes, progressifs si le jeu le permet.
+- **Meilleurs graphismes.** À étudier : ce que la console peut ajouter, par exemple des contours plus lisses, sans perdre les 25 images par seconde.
 
-Dans les deux cas, il faut quelqu'un qui possède ces disques pour faire les essais. Si c'est votre cas et que vous voulez aider, [ouvrez un ticket](https://github.com/Dh0mp5eur/REDRIVER2-X360/issues). Ne publiez jamais les fichiers des disques.
+Pour les deux premières, il faut quelqu'un qui possède ces disques pour faire les essais. Si c'est votre cas et que vous voulez aider, [ouvrez un ticket](https://github.com/Dh0mp5eur/REDRIVER2-X360/issues). Ne publiez jamais les fichiers des disques.
 
 ## Pour les développeurs
 
