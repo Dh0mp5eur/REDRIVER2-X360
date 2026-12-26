@@ -5,7 +5,7 @@ Usage: XBOX_HOST=<ip> XBOX_USER=<user> XBOX_PASS=<password> XBOX_DIR=<folder on 
        port/xbox360/deploy.py [new] [discs IMAGE1 IMAGE2 | log | art omni360|aurora|both]
 
 discs   default.xex, the repository's own game files and your two disc images (.bin or .cue, one
-        language, any order), which become disc1.bin and disc2.bin on the console: it makes the game's
+        version, any order), which become disc1.bin and disc2.bin on the console: it makes the game's
         files from them at the first start, then deletes them. On the PC they are only read.
 nothing default.xex and the game folder made by prepare.py: XBOX_RUN, ../game/run by default.
 log     print default.log.
@@ -53,7 +53,7 @@ def disc_files(paths):
             fail(f"Missing: {other}. Give the images of your two discs.\nNothing was sent.")
     data = REPO / "data"
     local = {"DRIVER2/" + p: src for p, src in folder_files(data / "DRIVER2").items()
-             if discs[1][0] == "English" or not p.endswith(".SBN")}  # the voice subtitles are English
+             if discs[1][0] in prepare.ENGLISH_VOICES or not p.endswith(".SBN")}
     local["config.ini"] = data / "config.ini"
     for number in (1, 2):
         local[f"disc{number}.bin"] = discs[number][1]

@@ -1,27 +1,41 @@
 #!/usr/bin/env bash
-# Usage: port/tests/prepare.sh ENGLISH1.bin ENGLISH2.bin FRENCH1.bin FRENCH2.bin
+# Usage: port/tests/prepare.sh IMAGE.bin...
+# The two discs of every version there is to test, in any order; English and French needed.
 # The console's first start (port/prepare) on PC, little and big endian: the same files
-# as prepare.py makes, in both languages; stopped again and again; and what it refuses.
-# A minute or two, and 6 GB beside the images, which are only read (hard links: the work
+# as prepare.py makes, in every version; stopped again and again; and what it refuses.
+# A few minutes, and 6 GB beside the images, which are only read (hard links: the work
 # folder must be on their drive). Needs build.sh. PREPARE_WORK: that folder.
-# PREPARE_PARTS: "en fr refusals", or some of them, which run at the same time.
+# PREPARE_PARTS: "en fr ge it sp us refusals", or some of them. JOBS: how many at once (3).
 set -u
-[ $# = 4 ] || { sed -n 2,7p "$0"; exit 1; }
+[ $# -ge 4 ] || { sed -n 2,9p "$0"; exit 1; }
 B="$(cd "$(dirname "$0")" && pwd)"
 OUT="$(cd "${HOST_BUILD:-$B/../../build-host}" && pwd)"
 W="${PREPARE_WORK:-$OUT/prepare}"
 mkdir -p "$W"; rm -rf "$W"/*
-images=()
-for f; do images+=("$(realpath "$f")"); done
+# images: English, French, German, Italian, Spanish, American; disc 1 then 2 of each.
+versions=(English French German Italian Spanish American) codes=(en fr ge it sp us) images=()
+while IFS=$'\t' read -r at f; do images[at]="$f"; done < <(python3 -I - "$B/../tools" "$@" <<'P'
+import sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+import prepare
+order = ["English", "French", "German", "Italian", "Spanish", "American"]
+for f in sys.argv[2:]:
+    version, number, image = prepare.identify(Path(f).resolve())
+    print(order.index(version) * 2 + number - 1, image, sep="\t")
+P
+)
+for i in 0 1 2 3; do [ "${images[i]:-}" ] || { echo "the English and French discs are needed"; exit 1; }; done
 run() { local n=$1; shift; if [ $n = be ]; then qemu-ppc "$OUT/be/prepare-test" "$@"; else "$OUT/le/prepare-test" "$@"; fi; }
 fresh() { rm -rf "$1"; mkdir -p "$1"; cp -r "$B/../../data/DRIVER2" "$1/"; }
 said() { if [ "$1" = 0 ]; then echo "OK    $2"; else echo "FAIL  $2"; touch "$W/failed"; fi; }
 same() { # folder, reference: the files identical, nothing else left but DRIVER2
   diff -r "$1/DRIVER2" "$W/$2/DRIVER2" >"$1.diff" 2>&1 && [ "$(ls "$1")" = DRIVER2 ]; }
 
-both() { # language, number of its first image
-  local l=$1 i=$2 n d a b
-  python3 -I "$B/../tools/prepare.py" --out "$W/ref-$l" "${images[$i]}" "${images[$((i + 1))]}" >"$W/ref-$l.log" || { cat "$W/ref-$l.log"; touch "$W/failed"; return; }
+both() { # version's code
+  local l=$1 i n d a b
+  for i in ${!codes[@]}; do [ ${codes[i]} = $l ] && break; done; i=$((i * 2))
+  python3 -I "$B/../tools/prepare.py" --out "$W/ref-$l" "${images[$((i + 1))]}" "${images[$i]}" >"$W/ref-$l.log" || { cat "$W/ref-$l.log"; touch "$W/failed"; return; }
   for n in le be; do (
     d="$W/$l-$n"; fresh "$d"
     ln "${images[$i]}" "$d/disc1.bin"; ln "${images[$((i + 1))]}" "$d/disc2.bin"
@@ -84,8 +98,16 @@ P
   refuse "no image" "needs your two discs"
   refuse "one disc" "Disc 2 is missing" x.bin="${images[0]}"
   refuse "the same disc twice" "Disc 1 is missing" x.bin="${images[1]}" y.bin="${images[1]}"
-  refuse "two languages" "Two different languages" x.bin="${images[0]}" y.bin="${images[3]}"
-  refuse "four discs" "One language only" 1.bin="${images[0]}" 2.bin="${images[1]}" 3.bin="${images[2]}" 4.bin="${images[3]}"
+  refuse "two languages" "Two different versions" x.bin="${images[0]}" y.bin="${images[3]}"
+  [ "${images[4]:-}" ] && [ "${images[7]:-}" ] && refuse "German and Italian" "x.bin is the German disc 1, but y.bin is the Italian disc 2" x.bin="${images[4]}" y.bin="${images[7]}"
+  [ "${images[11]:-}" ] && {
+    refuse "a European and an American disc" "x.bin is the English disc 1, but y.bin is the American disc 2" x.bin="${images[0]}" y.bin="${images[11]}"
+    for v in 0 2; do	# on the PC too
+      python3 -I "$B/../tools/prepare.py" --out "$W/mixed" "${images[v]}" "${images[11]}" >"$W/mixed.log"
+      [ $? = 1 ] && grep -q "both discs must be of the same version" "$W/mixed.log" && [ ! -e "$W/mixed" ]
+      said $? "refused by prepare.py: ${versions[v / 2]} and American"
+    done; }
+  refuse "four discs" "One version only" 1.bin="${images[0]}" 2.bin="${images[1]}" 3.bin="${images[2]}" 4.bin="${images[3]}"
   refuse "an image cut short" "short.bin is incomplete" x.bin="${images[0]}" short.bin="$W/short.bin"
   refuse "not an image" "zero.bin is not a raw" x.bin="${images[0]}" zero.bin="$W/zero.bin"
   refuse "another game" "it is SCES_012.34" other.bin="$W/other.bin"
@@ -128,11 +150,18 @@ S
 }
 
 sums="$(stat -c '%s %Y %n' "${images[@]}")"
-part() { case " ${PREPARE_PARTS:-en fr refusals} " in *" $1 "*) ;; *) return 1;; esac; }
-if part en; then both en 0; hole; fi >"$W/1.txt" 2>&1 &
-if part fr; then both fr 2; stopped; fi >"$W/2.txt" 2>&1 &
-if part refusals; then refusals; changed; small; fi >"$W/3.txt" 2>&1 &
-wait
-{ [ "$sums" = "$(stat -c '%s %Y %n' "${images[@]}")" ]; said $? "the player's images on this PC are untouched"; } >"$W/4.txt"
-cat "$W"/[1-4].txt; rm -f "$W"/*.bin; echo "messages: $W/refusals.txt"
+parts=(${PREPARE_PARTS:-${codes[*]} refusals})
+for p in "${parts[@]}"; do
+  while [ "$(jobs -rp | wc -l)" -ge "${JOBS:-3}" ]; do wait -n; done
+  case $p in
+    en) both en; hole;;
+    fr) both fr; stopped;;
+    refusals) refusals; changed; small;;
+    *) for i in ${!codes[@]}; do
+         [ ${codes[i]} = $p ] && if [ "${images[i * 2]:-}" ] && [ "${images[i * 2 + 1]:-}" ]; then both $p; else echo "--    $p: no discs given"; fi
+       done;;
+  esac >"$W/part-$p.txt" 2>&1 &
+done; wait
+{ [ "$sums" = "$(stat -c '%s %Y %n' "${images[@]}")" ]; said $? "the player's images on this PC are untouched"; } >"$W/part-z.txt"
+cat "$W"/part-*.txt; rm -f "$W"/*.bin; echo "messages: $W/refusals.txt"
 [ ! -e "$W/failed" ]

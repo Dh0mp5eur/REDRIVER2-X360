@@ -41,12 +41,22 @@ struct Entry { std::string path; unsigned lba, bytes; unsigned sectors() const {
 struct Disc
 {
 	std::string name;			/* of the .bin in the folder */
-	int french, number;
+	int version, number;		/* in s_versions; 1 or 2 */
 	std::vector<Entry> files;	/* what is in DRIVER2/, movies and voices included */
 };
 
-const struct { const char* serial; int french, number; } s_serials[] = {
-	{ "SLES_029.93", 0, 1 }, { "SLES_129.93", 0, 2 }, { "SLES_029.94", 1, 1 }, { "SLES_129.94", 1, 2 } };
+/* name: also in the mark of a work begun, so it stays as it is. The French adjective, for one disc and for two. */
+const struct { const char *name, *nom, *noms; bool english; } s_versions[] = {
+	{ "English", "anglais", "anglais", true }, { "French", "français", "français", false },
+	{ "German", "allemand", "allemands", false }, { "Italian", "italien", "italiens", false },
+	{ "Spanish", "espagnol", "espagnols", false }, { "American", "américain", "américains", true } };
+enum { VERSIONS = sizeof(s_versions) / sizeof(s_versions[0]) };
+
+const struct { const char* serial; int version, number; } s_serials[] = {
+	{ "SLES_029.93", 0, 1 }, { "SLES_129.93", 0, 2 }, { "SLES_029.94", 1, 1 }, { "SLES_129.94", 1, 2 },
+	{ "SLES_029.95", 2, 1 }, { "SLES_129.95", 2, 2 }, { "SLES_029.96", 3, 1 }, { "SLES_129.96", 3, 2 },
+	{ "SLES_029.97", 4, 1 }, { "SLES_129.97", 4, 2 }, { "SLUS_011.61", 5, 1 }, { "SLUS_013.18", 5, 2 } };
+enum { SERIALS = sizeof(s_serials) / sizeof(s_serials[0]) };
 
 std::string format(const char* fmt, ...)
 {
@@ -154,7 +164,7 @@ bool list_folder(Image& image, unsigned lba, unsigned bytes, const std::string& 
 
 enum Identity { DISC_OK, DISC_NOT_RAW, DISC_OTHER, DISC_DAMAGED, DISC_SHORT };
 
-/* serial: what the disc is, when it isn't one of the four. */
+/* serial: what the disc is, when it isn't one of s_serials. */
 Identity identify(const std::string& root, Disc& disc, std::string& serial)
 {
 	const long long size = file_size(root + disc.name);
@@ -180,8 +190,8 @@ Identity identify(const std::string& root, Disc& disc, std::string& serial)
 	{
 		std::string text(d.begin(), d.end());
 		for (size_t i = 0; i < text.size(); i++) if (text[i] >= 'a' && text[i] <= 'z') text[i] -= 32;
-		for (int i = 0; i < 4; i++) if (text.find(s_serials[i].serial) != std::string::npos)
-			disc.french = s_serials[i].french, disc.number = s_serials[i].number;
+		for (int i = 0; i < SERIALS; i++) if (text.find(s_serials[i].serial) != std::string::npos)
+			disc.version = s_serials[i].version, disc.number = s_serials[i].number;
 		if (!disc.number)
 		{
 			size_t at = text.find("CDROM:");
@@ -421,17 +431,17 @@ void delete_images(Prepare& p)
 		disc.name = lines[i];
 		if (disc.name.empty() || disc.name.find_first_of("/\\:") != std::string::npos || file_size(p.root + disc.name) < 0) continue;
 		/* Still the one that was used? */
-		if (identify(p.root, disc, serial) != DISC_OK || lines[0] != (disc.french ? "French" : "English")) continue;
+		if (identify(p.root, disc, serial) != DISC_OK || lines[0] != s_versions[disc.version].name) continue;
 		if (unlink((p.root + disc.name).c_str()) == 0) p.log(("[prepare] deleted " + disc.name).c_str());
 		else { gone = false; p.log(format("[prepare] %s couldn't be deleted, error %d", disc.name.c_str(), errno).c_str()); }
 	}
 	if (gone) unlink((p.root + FINISHED).c_str());
 }
 
-const char* const NEEDED = "Copy the .bin images of your own two European (PAL) Driver 2 discs, both English or both French, "
-	"beside default.xex, and start the game again. Any names will do, such as disc1.bin and disc2.bin.";
-const char* const REQUIS = "Copiez les images .bin de vos deux disques européens (PAL) de Driver 2, tous deux français ou tous "
-	"deux anglais, à côté de default.xex, puis relancez le jeu. Leurs noms sont libres, par exemple disc1.bin et disc2.bin.";
+const char* const NEEDED = "Copy the .bin images of your own two Driver 2 discs, both of the same version (European in English, French, "
+	"German, Italian or Spanish, or American), beside default.xex, and start the game again. Any names will do, such as disc1.bin and disc2.bin.";
+const char* const REQUIS = "Copiez les images .bin de vos deux disques de Driver 2, tous deux de la même version (européenne en français, anglais, "
+	"allemand, italien ou espagnol, ou américaine), à côté de default.xex, puis relancez le jeu. Leurs noms sont libres, par exemple disc1.bin et disc2.bin.";
 
 }
 
@@ -454,7 +464,7 @@ PrepareResult Prepare_Run(Prepare& p)
 		const char* n = disc.name.c_str();
 		const Identity is = identify(root, disc, serial);
 		p.log(format("[prepare] %s, %lld bytes: %s", n, file_size(root + disc.name), is == DISC_OK ?
-			format("%s disc %d", disc.french ? "French" : "English", disc.number).c_str() : is == DISC_NOT_RAW ? "not a raw image" :
+			format("%s disc %d", s_versions[disc.version].name, disc.number).c_str() : is == DISC_NOT_RAW ? "not a raw image" :
 			is == DISC_SHORT ? "incomplete" : is == DISC_DAMAGED ? "damaged" : ("another disc " + serial).c_str()).c_str());
 		if (is == DISC_OK) { discs.push_back(disc); continue; }
 		if (!refused.empty()) refused += "\n", refuse += "\n";
@@ -473,39 +483,50 @@ PrepareResult Prepare_Run(Prepare& p)
 			refuse += format("%s est abîmé : copiez-le à nouveau.", n);
 			break;
 		default:
-			refused += format("%s is not a PAL Driver 2 disc in English or French%s.", n, serial.empty() ? "" : (" (it is " + serial + ")").c_str());
-			refuse += format("%s n'est pas un disque PAL de Driver 2 en français ou en anglais%s.", n, serial.empty() ? "" : (" (c'est " + serial + ")").c_str());
+			refused += format("%s is not a Driver 2 disc that this game can use%s.", n, serial.empty() ? "" : (" (it is " + serial + ")").c_str());
+			refuse += format("%s n'est pas un disque de Driver 2 utilisable ici%s.", n, serial.empty() ? "" : (" (c'est " + serial + ")").c_str());
 		}
 	}
-	const Disc* found[2][2] = {};	/* language, number */
-	for (size_t i = 0; i < discs.size(); i++) if (!found[discs[i].french][discs[i].number - 1]) found[discs[i].french][discs[i].number - 1] = &discs[i];
-	const bool pair[2] = { found[0][0] && found[0][1], found[1][0] && found[1][1] };
-	if (pair[0] && pair[1])
-		return fail(p, "One language only", "Une seule langue",
-			"The English and the French discs are both here. Leave the two discs of one language beside default.xex, and start the game again.",
-			"Les disques français et anglais sont tous là. Laissez les deux disques d'une seule langue à côté de default.xex, puis relancez le jeu.");
-	if (!pair[0] && !pair[1])
+	const Disc* found[VERSIONS][2] = {};
+	for (size_t i = 0; i < discs.size(); i++)
+	{
+		const Disc*& place = found[discs[i].version][discs[i].number - 1];
+		if (!place) place = &discs[i];
+	}
+	int version = -1;	/* the one with both discs */
+	for (int v = 0; v < VERSIONS; v++)
+	{
+		if (!found[v][0] || !found[v][1]) continue;
+		if (version >= 0)
+			return fail(p, "One version only", "Une seule version",
+				format("The %s and the %s discs are both here. Leave the two discs of one version beside default.xex, and start the game again.",
+					s_versions[version].name, s_versions[v].name),
+				format("Les disques %s et %s sont tous là. Laissez les deux disques d'une seule version à côté de default.xex, puis relancez le jeu.",
+					s_versions[version].noms, s_versions[v].noms));
+		version = v;
+	}
+	if (version < 0)
 	{
 		if (!refused.empty()) refused += "\n", refuse += "\n";
 		if (discs.empty())
 			return fail(p, names.empty() ? "Driver 2 needs your two discs" : "These files can't be used",
 				names.empty() ? "Driver 2 a besoin de vos deux disques" : "Ces fichiers ne conviennent pas", refused + NEEDED, refuse + REQUIS);
 		const Disc *other = 0, &one = discs[0];
-		for (size_t i = 1; i < discs.size(); i++) if (discs[i].french != one.french) other = &discs[i];
+		for (size_t i = 1; i < discs.size(); i++) if (discs[i].version != one.version) other = &discs[i];
 		if (other)
-			return fail(p, "Two different languages", "Deux langues différentes",
-				refused + format("%s is the %s disc %d, but %s is the %s disc %d. Both discs must be of the same language.", one.name.c_str(),
-					one.french ? "French" : "English", one.number, other->name.c_str(), other->french ? "French" : "English", other->number),
-				refuse + format("%s est le disque %d %s, mais %s est le disque %d %s. Les deux disques doivent être de la même langue.", one.name.c_str(),
-					one.number, one.french ? "français" : "anglais", other->name.c_str(), other->number, other->french ? "français" : "anglais"));
+			return fail(p, "Two different versions", "Deux versions différentes",
+				refused + format("%s is the %s disc %d, but %s is the %s disc %d. Both discs must be of the same version.", one.name.c_str(),
+					s_versions[one.version].name, one.number, other->name.c_str(), s_versions[other->version].name, other->number),
+				refuse + format("%s est le disque %d %s, mais %s est le disque %d %s. Les deux disques doivent être de la même version.", one.name.c_str(),
+					one.number, s_versions[one.version].nom, other->name.c_str(), other->number, s_versions[other->version].nom));
+		const char *name = s_versions[one.version].name, *nom = s_versions[one.version].nom;
 		return fail(p, format("Disc %d is missing", 3 - one.number).c_str(), format("Il manque le disque %d", 3 - one.number).c_str(),
 			refused + format("%s is the %s disc %d. Copy the .bin of the %s disc %d beside it, and start the game again.", one.name.c_str(),
-				one.french ? "French" : "English", one.number, one.french ? "French" : "English", 3 - one.number),
+				name, one.number, name, 3 - one.number),
 			refuse + format("%s est le disque %d %s. Copiez à côté le .bin du disque %d %s, puis relancez le jeu.", one.name.c_str(), one.number,
-				one.french ? "français" : "anglais", 3 - one.number, one.french ? "français" : "anglais"));
+				nom, 3 - one.number, nom));
 	}
-	const int french = pair[1];
-	const std::string language = french ? "French" : "English";
+	const std::string language = s_versions[version].name;
 	if (file_size(root + "DRIVER2/LANG/EN_GAME.LTXT") < 0)
 		return fail(p, "Files are missing", "Il manque des fichiers",
 			"The DRIVER2 folder that comes with default.xex is not beside it, or not whole. Copy it again, and start the game again.",
@@ -514,12 +535,15 @@ PrepareResult Prepare_Run(Prepare& p)
 	{
 		const std::string before = read_mark(root + WORKING)[0];
 		if (!before.empty() && before != language)
-			return fail(p, "Two different languages", "Deux langues différentes",
+		{
+			const char* avant = before.c_str();
+			for (int v = 0; v < VERSIONS; v++) if (before == s_versions[v].name) avant = s_versions[v].noms;
+			return fail(p, "Two different versions", "Deux versions différentes",
 				format("The files were begun with the %s discs, and these are the %s ones. Put the %s discs back, or delete the DRIVER2 folder and "
 					"copy the one that comes with default.xex again.", before.c_str(), language.c_str(), before.c_str()),
 				format("Les fichiers ont été commencés avec les disques %s, et ceux-ci sont %s. Remettez les disques %s, ou supprimez le dossier "
-					"DRIVER2 et copiez à nouveau celui fourni avec default.xex.", french ? "anglais" : "français", french ? "français" : "anglais",
-					french ? "anglais" : "français"));
+					"DRIVER2 et copiez à nouveau celui fourni avec default.xex.", avant, s_versions[version].noms, avant));
+		}
 	}
 
 	/* What there is to do; the discs share many files, which are the same. */
@@ -531,7 +555,7 @@ PrepareResult Prepare_Run(Prepare& p)
 	const unsigned long long cluster = known ? drive.f_frsize : 1;
 	for (int d = 0; d < 2; d++)
 	{
-		jobs[d].disc = found[french][d];
+		jobs[d].disc = found[version][d];
 		const std::vector<Entry>& files = jobs[d].disc->files;
 		for (size_t i = 0; i < files.size(); i++)
 		{
@@ -571,7 +595,7 @@ PrepareResult Prepare_Run(Prepare& p)
 		if (mark.fd < 0) outcome = w.fail(WORK_WRITE, -1, "");
 		else if (!write_all(mark.fd, (const unsigned char*)text.data(), text.size()) || !mark.finish()) outcome = w.fail(WORK_WRITE, mark.fd, mark.part);
 	}
-	if (french && outcome == WORK_OK)	/* the voices' subtitles that come with the game are English */
+	if (!s_versions[version].english && outcome == WORK_OK)	/* the voices' subtitles that come with the game are English */
 	{
 		const std::string folder = root + "DRIVER2/XA/";
 		std::vector<std::string> subtitles;

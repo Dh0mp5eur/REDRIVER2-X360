@@ -3,7 +3,8 @@
 
 Usage: python3 -I prepare.py [--out FOLDER] [IMAGE or FOLDER ...]
 IMAGE: a raw .bin or its .cue; a FOLDER stands for every .bin in it. Give the two
-discs of one language, English or French, in any order. With none, Windows asks for
+discs of one version, European (English, French, German, Italian, Spanish) or
+American, in any order. With none, Windows asks for
 them one after the other. The images are only read.
 
 FOLDER receives DRIVER2/ and config.ini, to be copied beside default.xex.
@@ -33,7 +34,13 @@ NEED = 1500  # MB
 SYNC = b"\x00" + b"\xff" * 10 + b"\x00"
 COMPRESSED = {".chd", ".pbp", ".ecm", ".cso", ".7z", ".zip", ".rar"}
 DISCS = {"SLES_029.93": ("English", 1), "SLES_129.93": ("English", 2),
-         "SLES_029.94": ("French", 1), "SLES_129.94": ("French", 2)}
+         "SLES_029.94": ("French", 1), "SLES_129.94": ("French", 2),
+         "SLES_029.95": ("German", 1), "SLES_129.95": ("German", 2),
+         "SLES_029.96": ("Italian", 1), "SLES_129.96": ("Italian", 2),
+         "SLES_029.97": ("Spanish", 1), "SLES_129.97": ("Spanish", 2),
+         "SLUS_011.61": ("American", 1), "SLUS_013.18": ("American", 2)}
+
+ENGLISH_VOICES = ("English", "American")  # the repository's voice subtitles are English
 
 
 class Failure(Exception):
@@ -56,7 +63,7 @@ def resolve_cue(cue):
 
 
 def identify(image):
-    """(language, disc number, .bin) of an image, or Failure saying why not."""
+    """(version, disc number, .bin) of an image, or Failure saying why not."""
     if not image.is_file():
         raise Failure("%s does not exist." % image)
     if image.suffix.lower() in COMPRESSED:
@@ -90,22 +97,22 @@ def identify(image):
     found = re.search(rb"[A-Z]{4}_\d{3}\.\d{2}", boot.upper())
     serial = found.group().decode() if found else None
     if serial not in DISCS:
-        raise Failure("%s: not a PAL Driver 2 disc in English or French%s.\nSupported: %s." % (
+        raise Failure("%s: not a Driver 2 disc that this port can use%s.\nSupported: %s." % (
             image.name, " (it is %s)" % serial if serial else "", ", ".join(DISCS)))
     return (*DISCS[serial], image)
 
 
 def add(discs, path):
-    """Note an image in discs, {number: (language, .bin)}: one language, each disc once."""
-    language, number, image = identify(path)
+    """Note an image in discs, {number: (version, .bin)}: one version, each disc once."""
+    version, number, image = identify(path)
     for other, (name, old) in discs.items():
-        if name != language:
-            raise Failure("%s is the %s disc %d, but %s is %s: both discs must be of the same language." % (
-                image.name, language, number, old.name, name))
+        if name != version:
+            raise Failure("%s is the %s disc %d, but %s is %s: both discs must be of the same version." % (
+                image.name, version, number, old.name, name))
         if other == number and old.resolve() != image.resolve():
             raise Failure("%s is the disc %d too, like %s." % (image.name, number, old.name))
-    discs[number] = (language, image)
-    print("%s disc %d: %s" % (language, number, image.name))
+    discs[number] = (version, image)
+    print("%s disc %d: %s" % (version, number, image.name))
 
 
 def browse(title):
@@ -170,8 +177,8 @@ def choose(discs):
         except Failure as e:
             print(e)
         if discs:
-            (number, (language, _)), = list(discs.items())[:1]
-            title = "Driver 2: now choose the %s disc %d" % (language, 3 - number)
+            (number, (version, _)), = list(discs.items())[:1]
+            title = "Driver 2: now choose the %s disc %d" % (version, 3 - number)
 
 
 def merge(source, target):
@@ -189,7 +196,7 @@ def prepare(discs, out):
     for number in (1, 2):
         if number not in discs:
             raise Failure("The %s disc %d is missing: both discs are needed." % (discs[3 - number][0], number))
-    language = discs[1][0]
+    version = discs[1][0]
     game, partial, work = out / "DRIVER2", out / "DRIVER2.part", out / "prepare.tmp"
     if game.exists():
         raise Failure("%s already exists. Rename or delete it to make it again." % game)
@@ -219,7 +226,7 @@ def prepare(discs, out):
             run("Decoding the voices...", extract_xa.main, str(discs[1][1]), str(voices))
             merge(voices, partial / "XA")
             shutil.copytree(DATA / "DRIVER2", partial, dirs_exist_ok=True)
-            if language != "English":  # the repository's voice subtitles are English
+            if version not in ENGLISH_VOICES:
                 for subtitles in (partial / "XA").glob("*.SBN"):
                     subtitles.unlink()
         partial.replace(game)
