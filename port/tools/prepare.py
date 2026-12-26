@@ -2,9 +2,9 @@
 """Make the game's files from your own Driver 2 discs: one command.
 
 Usage: python3 -I prepare.py [--out FOLDER] [IMAGE or FOLDER ...]
-IMAGE: a raw .bin or its .cue; a FOLDER stands for every .bin in it. In any order:
-the two English discs, the two French ones, or all four. With none, Windows asks
-for them one at a time. The images are only read.
+IMAGE: a raw .bin or its .cue; a FOLDER stands for every .bin in it. Give the two
+discs of one language, English or French, in any order. With none, Windows asks for
+them one after the other. The images are only read.
 
 FOLDER receives DRIVER2/ and config.ini, to be copied beside default.xex.
 
@@ -22,7 +22,6 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))  # -I leaves it out
 import extract_disc  # noqa: E402
 import extract_xa  # noqa: E402
-import language_pack  # noqa: E402
 
 # Beside the tool in a package, the repository's data/ in the sources.
 PACKAGED = (HERE / "data").is_dir()
@@ -30,6 +29,7 @@ DATA = HERE / "data" if PACKAGED else HERE.parents[1] / "data"
 OUT = HERE.parent / "Driver2" if PACKAGED else HERE.parents[1].parent / "game" / "run"
 
 SECTOR = 2352
+NEED = 1500  # MB
 SYNC = b"\x00" + b"\xff" * 10 + b"\x00"
 COMPRESSED = {".chd", ".pbp", ".ecm", ".cso", ".7z", ".zip", ".rar"}
 DISCS = {"SLES_029.93": ("English", 1), "SLES_129.93": ("English", 2),
@@ -90,11 +90,15 @@ def identify(image):
 
 
 def add(discs, path):
+    """Note an image in discs, {number: (language, .bin)}: one language, each disc once."""
     language, number, image = identify(path)
-    old = discs.get((language, number))
-    if old and old.resolve() != image.resolve():
-        raise Failure("Two images of the %s disc %d: %s and %s." % (language, number, old.name, image.name))
-    discs[language, number] = image
+    for other, (name, old) in discs.items():
+        if name != language:
+            raise Failure("%s is the %s disc %d, but %s is %s: both discs must be of the same language." % (
+                image.name, language, number, old.name, name))
+        if other == number and old.resolve() != image.resolve():
+            raise Failure("%s is the disc %d too, like %s." % (image.name, number, old.name))
+    discs[number] = (language, image)
     print("%s disc %d: %s" % (language, number, image.name))
 
 
@@ -145,27 +149,23 @@ def browse(title):
 
 
 def choose(discs):
-    print("Choose your disc images one at a time; press Cancel when you have no more.")
-    while len(discs) < len(DISCS):
-        path = browse("Driver 2: choose a disc image (%d chosen, Cancel to go on)" % len(discs))
+    """Ask for the two discs, in any order; a wrong file is explained and asked again."""
+    title = "Driver 2: choose the first of your two discs"
+    print("Choose the images of your two discs, one after the other.")
+    while len(discs) < 2:
+        path = browse(title)
         if path is None:
-            break
+            raise Failure("Cancelled: nothing was made.")
         try:
+            before = len(discs)
             add(discs, path)
+            if len(discs) == before:
+                print("That one is already chosen.")
         except Failure as e:
             print(e)
-
-
-def languages(discs):
-    """The languages given, English first: each needs its two discs."""
-    found = [name for name in ("English", "French") if any(language == name for language, _ in discs)]
-    if not found:
-        raise Failure("No disc image was given.")
-    for name in found:
-        for number in (1, 2):
-            if (name, number) not in discs:
-                raise Failure("The %s disc %d is missing: both discs of a language are needed." % (name, number))
-    return found
+        if discs:
+            (number, (language, _)), = list(discs.items())[:1]
+            title = "Driver 2: now choose the %s disc %d" % (language, 3 - number)
 
 
 def merge(source, target):
@@ -178,7 +178,12 @@ def merge(source, target):
 
 
 def prepare(discs, out):
-    found = languages(discs)
+    if not discs:
+        raise Failure("No disc image was given.")
+    for number in (1, 2):
+        if number not in discs:
+            raise Failure("The %s disc %d is missing: both discs are needed." % (discs[3 - number][0], number))
+    language = discs[1][0]
     game, partial, work = out / "DRIVER2", out / "DRIVER2.part", out / "prepare.tmp"
     if game.exists():
         raise Failure("%s already exists. Rename or delete it to make it again." % game)
@@ -186,9 +191,8 @@ def prepare(discs, out):
     for leftover in (partial, work):  # of a run that was stopped
         if leftover.exists():
             shutil.rmtree(leftover)
-    need = 3000 if len(found) == 2 else 1500  # MB
-    if shutil.disk_usage(out).free >> 20 < need:
-        raise Failure("Not enough free space: about %d MB is needed in %s." % (need, out))
+    if shutil.disk_usage(out).free >> 20 < NEED:
+        raise Failure("Not enough free space: about %d MB is needed in %s." % (NEED, out))
     work.mkdir()
     log = work / "prepare.log"
     try:
@@ -198,29 +202,20 @@ def prepare(discs, out):
                 with contextlib.redirect_stdout(messages):
                     function(*args)
 
-            for name in found:
-                folders = []
-                for number in (1, 2):
-                    folder = work / (name + str(number))
-                    folder.mkdir()
-                    run("Extracting the %s disc %d..." % (name, number),
-                        extract_disc.main, str(discs[name, number]), str(folder))
-                    folders.append(folder)
-                # Both discs have the same voices.
-                voices = work / (name + "Voices")
-                voices.mkdir()
-                run("Decoding the %s voices..." % name, extract_xa.main, str(discs[name, 1]), str(voices))
-                if name == found[0]:
-                    for folder in folders:
-                        merge(folder / "DRIVER2", partial)
-                    merge(voices, partial / "XA")
-                    shutil.copytree(DATA / "DRIVER2", partial, dirs_exist_ok=True)
-                    if name != "English":  # the repository's voice subtitles are English
-                        for subtitles in (partial / "XA").glob("*.SBN"):
-                            subtitles.unlink()
-                else:
-                    run("Adding the %s files..." % name, language_pack.main,
-                        str(partial), "FR", *map(str, folders), str(voices))
+            for number in (1, 2):
+                folder = work / str(number)
+                folder.mkdir()
+                run("Extracting disc %d..." % number, extract_disc.main, str(discs[number][1]), str(folder))
+                merge(folder / "DRIVER2", partial)
+            # Both discs have the same voices.
+            voices = work / "voices"
+            voices.mkdir()
+            run("Decoding the voices...", extract_xa.main, str(discs[1][1]), str(voices))
+            merge(voices, partial / "XA")
+            shutil.copytree(DATA / "DRIVER2", partial, dirs_exist_ok=True)
+            if language != "English":  # the repository's voice subtitles are English
+                for subtitles in (partial / "XA").glob("*.SBN"):
+                    subtitles.unlink()
         partial.replace(game)
     except (SystemExit, Exception) as e:
         # Keep the log, not the gigabytes.

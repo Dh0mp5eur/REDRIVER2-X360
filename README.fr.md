@@ -15,7 +15,7 @@ C'est un portage non officiel, fait par un fan. Le README d'origine de REDRIVER2
 - Image 16:9 en 1280×720 avec lissage des textures, à 25 images par seconde, la cadence du jeu PAL
 - Sauvegardes et replays au même format que REDRIVER2 sur PC
 - Textes du jeu dans la langue de la console : français, anglais, allemand, italien ou espagnol
-- Menus, voix, vidéos et textes des missions en français avec les disques français ; en anglais sinon
+- Menus, voix, vidéos et textes des missions dans la langue de vos disques : français ou anglais
 
 ## État des tests
 
@@ -35,8 +35,9 @@ Rien dans le programme n'est propre à ABadAvatar : il devrait donc se lancer au
 ## Ce qu'il faut
 
 - Une Xbox 360 capable de lancer des programmes non signés, avec un dashboard comme Aurora et environ 2 Go libres sur son disque dur
-- Vos propres copies des deux disques européens, en images brutes `.bin` (MODE2/2352) : **SLES-02993** et **SLES-12993**
-- Pour la version française, les disques français en plus : **SLES-02994** et **SLES-12994**
+- Vos propres copies des deux disques européens du jeu, dans une seule langue, en images brutes `.bin` (MODE2/2352) :
+  - français : **SLES-02994** et **SLES-12994**
+  - ou anglais : **SLES-02993** et **SLES-12993**
 - Un PC sous Linux, ou Windows avec WSL, et environ 5 Go libres pour les fichiers du jeu, plus plusieurs Go pour les compilateurs. Tout a été fait sur Debian 13.
 - Un moyen de copier des fichiers sur la console, par exemple le FTP
 
@@ -59,20 +60,18 @@ port/xbox360/build.sh
 
 ## Préparer les fichiers du jeu
 
-Une seule commande prend vos images et prépare tout ce qu'il faut au jeu dans `../game/run` : donnez-lui les deux disques anglais, les deux français, ou les quatre, dans n'importe quel ordre. Un dossier vaut pour tous les `.bin` qu'il contient. Vos images sont seulement lues. Comptez une à deux minutes et environ 3 Go libres avec quatre disques.
+Une seule commande prend les images de vos deux disques, dans n'importe quel ordre, et prépare tout ce qu'il faut au jeu dans `../game/run`. Vos images sont seulement lues. Comptez environ une minute et 1,5 Go libre.
 
 <!-- prepare -->
 ```bash
 python3 -I port/tools/prepare.py /chemin/vers/disque1.bin /chemin/vers/disque2.bin
 ```
 
-Sous Windows, déposez les fichiers `.bin` ou `.cue` sur `port\tools\prepare.bat`, ou double-cliquez dessus et choisissez-les un par un. Il faut [Python 3](https://www.python.org/downloads/). La fenêtre de choix des fichiers n'est **pas testée**.
+Sous Windows, double-cliquez sur `port\tools\prepare.bat` et choisissez vos deux disques l'un après l'autre, ou déposez les deux fichiers dessus. Il faut [Python 3](https://www.python.org/downloads/).
 
-- Avec les quatre disques, le jeu est en français quand la console est réglée en français, et en anglais sinon.
-- Avec les disques français seuls, le jeu est en français quelle que soit la langue de la console, et les voix n'ont pas de sous-titres. Testé sur PC seulement.
-- Pour refaire les fichiers, ou ajouter une langue, supprimez d'abord `../game/run/DRIVER2`.
-
-Seuls les disques PAL anglais (SLES-02993 et 12993) et français (SLES-02994 et 12994) sont reconnus. Pour des disques italiens, allemands ou espagnols, `port/tools/language_pack.py` ajoute leurs fichiers à la main (voir le début du script). **Non testé.**
+- Les deux disques doivent être de la même langue. Les disques français seuls sont testés sur PC, **pas encore sur la console**.
+- Pour refaire les fichiers, supprimez ou renommez d'abord `../game/run/DRIVER2`.
+- Les disques italiens, allemands et espagnols ne sont pas encore reconnus.
 
 ## Installer
 
@@ -134,7 +133,7 @@ Le fichier est commun avec REDRIVER2 sur PC : les réglages de fenêtre, de clav
 
 ## En cas de problème
 
-- **Les menus sont en anglais sur une console en français, allemand, italien ou espagnol.** Les menus viennent des disques : ajoutez les fichiers d'un disque dans cette langue (voir [Version française](#version-française)).
+- **Les menus et les autres textes sont dans deux langues différentes.** Les menus, voix, vidéos et missions viennent de vos disques ; les autres textes suivent la langue de la console. Réglez la console dans la langue de vos disques.
 - **Les voix entendues en ville n'ont pas de sous-titres en français.** Les disques n'en ont pas. Les sous-titres anglais viennent de REDRIVER2.
 - **L'écran partagé ralentit un peu.** Les scènes les plus chargées de Chicago descendent à environ 24,5 images par seconde.
 - **Une vidéo ne se lance pas.** Une vidéo absente est passée : vérifiez `DRIVER2/FMV/` sur la console.

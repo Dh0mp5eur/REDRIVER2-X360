@@ -15,7 +15,7 @@ This is an unofficial, fan-made port. REDRIVER2's own README is kept in [README.
 - 1280×720 widescreen picture with texture filtering, at 25 frames per second, the PAL game's own rate
 - Saves and replays in the same format as REDRIVER2 on PC
 - Game texts in the console's language: English, French, German, Italian or Spanish
-- Menus, voices, movies and mission texts in French with the French discs; in English otherwise
+- Menus, voices, movies and mission texts in the language of your discs: English or French
 
 ## Status
 
@@ -35,8 +35,9 @@ Nothing in the program is specific to ABadAvatar, so it should start on RGH and 
 ## What you need
 
 - An Xbox 360 that can run unsigned homebrew, with a dashboard such as Aurora, and about 2 GB free on its hard drive
-- Your own dumps of both European discs, as raw `.bin` images (MODE2/2352): **SLES-02993** and **SLES-12993**
-- For the French version, the French discs as well: **SLES-02994** and **SLES-12994**
+- Your own dumps of the game's two European discs, in one language, as raw `.bin` images (MODE2/2352):
+  - English: **SLES-02993** and **SLES-12993**
+  - or French: **SLES-02994** and **SLES-12994**
 - A PC with Linux, or Windows with WSL, and about 5 GB free for the game's files, plus several more for the compilers. Everything here was done on Debian 13.
 - A way to copy files to the console, such as FTP
 
@@ -59,20 +60,18 @@ port/xbox360/build.sh
 
 ## Prepare the game's files
 
-One command takes your images and makes everything the game needs in `../game/run`: give it the two English discs, the two French ones, or all four, in any order. A folder stands for every `.bin` in it. Your images are only read. It takes a minute or two and about 3 GB of free space with four discs.
+One command takes the images of your two discs, in any order, and makes everything the game needs in `../game/run`. Your images are only read. It takes about a minute and 1.5 GB of free space.
 
 <!-- prepare -->
 ```bash
 python3 -I port/tools/prepare.py /path/to/disc1.bin /path/to/disc2.bin
 ```
 
-On Windows, drop the `.bin` or `.cue` files onto `port\tools\prepare.bat`, or double-click it and choose them one at a time. It needs [Python 3](https://www.python.org/downloads/). The window to choose files is **not tested**.
+On Windows, double-click `port\tools\prepare.bat` and choose your two discs one after the other, or drop both files onto it. It needs [Python 3](https://www.python.org/downloads/).
 
-- With the four discs, the game is in French when the console is set to French, and in English otherwise.
-- With the French discs alone, the game is in French whatever the console's language, and voices have no subtitles. Tested on a PC only.
-- To make the files again, or to add a language, first delete `../game/run/DRIVER2`.
-
-Only the PAL discs in English (SLES-02993 and 12993) and French (SLES-02994 and 12994) are recognised. For Italian, German or Spanish discs, `port/tools/language_pack.py` adds their files by hand (see the top of the script). **Not tested.**
+- Both discs must be of the same language. The French discs alone are tested on PC, **not on the console yet**.
+- To make the files again, first delete or rename `../game/run/DRIVER2`.
+- Italian, German and Spanish discs are not recognised yet.
 
 ## Install
 
@@ -134,7 +133,7 @@ The file is shared with REDRIVER2 on PC, so window, keyboard and disc image sett
 
 ## Troubleshooting
 
-- **The menus are in English on a console set to French, German, Italian or Spanish.** Menus come from the discs: add the files of a disc in that language (see [French version](#french-version)).
+- **Menus and other texts are in two different languages.** Menus, voices, movies and missions come from your discs; the other texts follow the console's language. Set the console to the language of your discs.
 - **Voices heard in the city have no subtitles in French.** The discs have none. The English ones come from REDRIVER2.
 - **Split screen slows down a little.** The busiest scenes of Chicago go down to about 24.5 frames per second.
 - **A movie doesn't play.** A missing movie is skipped: check `DRIVER2/FMV/` on the console.

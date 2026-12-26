@@ -1,5 +1,5 @@
 @echo off
-rem Makes the game files from your own Driver 2 discs: drop the .bin or .cue files here,
+rem Makes the game files from your own two Driver 2 discs: drop their .bin or .cue here,
 rem or double-click and choose them. See prepare.py.
 title Driver 2: prepare the game files
 set "PY=%~dp0python\python.exe"
