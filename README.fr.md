@@ -27,7 +27,7 @@ C'est un portage non officiel, fait par un fan. Le README d'origine de REDRIVER2
 | Sortie 4:3 | **Non testé** |
 | Chicago, La Havane | Testé |
 | Las Vegas, Rio | Testé |
-| Préparation des fichiers sur la console | Vérifiée sur PC ; **pas encore testée sur la console** |
+| Préparation des fichiers sur la console | Testée avec les disques français ; les anglais vérifiés sur PC |
 | Histoire complète | Début testé sur la console ; premières secondes de 21 missions vérifiées sur PC |
 | Disques NTSC (États-Unis, Japon) | Non pris en charge |
 
@@ -72,7 +72,7 @@ Driver2/
   disc2.bin        votre deuxième disque
 ```
 
-Lancez ensuite `default.xex` depuis votre dashboard. À ce premier lancement, la console prépare les fichiers du jeu à partir de vos deux disques, avec une barre de progression, puis le jeu démarre. Cela prend quelques minutes, une seule fois.
+Lancez ensuite `default.xex` depuis votre dashboard. À ce premier lancement, la console prépare les fichiers du jeu à partir de vos deux disques, avec une barre de progression, puis le jeu démarre. Cela a pris une minute et demie sur la console de test, et n'arrive qu'une fois.
 
 - Les deux disques doivent être de la même langue, français ou anglais. Les disques italiens, allemands et espagnols ne sont pas encore reconnus.
 - Le nom des images est libre, avec 42 caractères au plus, la limite du disque de la console, et `.bin` à la fin. Les noms habituels sont plus longs : renommez-les, par exemple `disc1.bin` et `disc2.bin`.

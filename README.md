@@ -27,7 +27,7 @@ This is an unofficial, fan-made port. REDRIVER2's own README is kept in [README.
 | 4:3 output | **Not tested** |
 | Chicago, Havana | Tested |
 | Las Vegas, Rio | Tested |
-| Making the files on the console | Checked on PC; **not tested on the console yet** |
+| Making the files on the console | Tested with the French discs; the English ones checked on PC |
 | Whole story | Beginning tested on the console; the first seconds of 21 missions checked on PC |
 | NTSC discs (USA, Japan) | Not supported |
 
@@ -72,7 +72,7 @@ Driver2/
   disc2.bin        your second disc
 ```
 
-Then start `default.xex` from your dashboard. At this first start, the console makes the game's files from your two discs, with a progress bar, then the game starts. It takes a few minutes, only once.
+Then start `default.xex` from your dashboard. At this first start, the console makes the game's files from your two discs, with a progress bar, then the game starts. It took a minute and a half on the test console, and happens only once.
 
 - Both discs must be of the same language, English or French. Italian, German and Spanish discs are not recognised yet.
 - The images can have any name of 42 characters or fewer, the limit of the console's drive, as long as they end in `.bin`. The usual names are longer: rename them, `disc1.bin` and `disc2.bin` for example.
