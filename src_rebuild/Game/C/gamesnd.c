@@ -811,7 +811,13 @@ void DoSpeech(int chan, int sound)
 	if (sound >= 100)
 		StartSound(chan, SOUND_BANK_MISSION, sound - 100, 0, 4096);
 	else if (sound != 0)
+	{
 		StartSound(chan, SOUND_BANK_VOICES, sound, -1500, 4096);
+
+		// [A] as in the American game
+		if (!PAL_OR_NTSC(1, 0))
+			channels[chan].time = channels[chan].time * 4 / 6;
+	}
 }
 
 // [D] [T]

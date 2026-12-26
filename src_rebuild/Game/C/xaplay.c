@@ -131,11 +131,7 @@ void PrintXASubtitles(int yPos)
 	if (gPlaying == 0 || g_wavData == NULL)
 		return;
 
-#ifdef PAL_VERSION
-	int curTime = (VSync(-1) - gXASubtitleTime) * 20;	// milliseconds
-#else
-	int curTime = (VSync(-1) - gXASubtitleTime) * 17;
-#endif
+	int curTime = (VSync(-1) - gXASubtitleTime) * 1000 / VBLANKS_PER_SECOND;	// milliseconds
 
 	// find subtitles
 	for(int i = 0; i < gNumXASubtitles; i++)
@@ -323,6 +319,15 @@ void PlayXA(int num, int index)
 			for (int i = 0; i < gNumXASubtitles; i++)
 				SwapLE32(&gXASubtitles[i].startframe, 2);
 			fclose(fp);
+
+			// [A] one voice is longer on the American discs: leave out the lines the others don't have
+			if (g_XAWave)
+			{
+				const int length = g_wavData->GetSampleCount() / (g_wavData->GetFormat()->frequency / 100) * 10;
+
+				while (gNumXASubtitles > 0 && gXASubtitles[gNumXASubtitles - 1].startframe >= length)
+					gNumXASubtitles--;
+			}
 		}
 
 		gPlaying = 1;

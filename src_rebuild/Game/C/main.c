@@ -1752,6 +1752,10 @@ volatile char* mallocptr = NULL;
 
 int main(void)
 #else
+#ifdef REGION_AUTO
+int gPalVersion = 1;
+#endif
+
 int redriver2_main(int argc, char** argv)
 #endif // PSX
 {
@@ -1825,6 +1829,12 @@ int redriver2_main(int argc, char** argv)
 	SetDispMask(0);
 	SetGraphDebug(0);
 
+#ifdef REGION_AUTO
+	// [A] American discs have a title screen of their own, European ones too
+	gPalVersion = FileExists(PALScreenNames[0]) || !FileExists(NTSCScreenNames[0]);
+	printInfo("%s version\n", gPalVersion ? "PAL" : "NTSC");
+#endif
+
 	SetVideoMode(video_mode);
 
 	CdInit();
@@ -1832,7 +1842,7 @@ int redriver2_main(int argc, char** argv)
 
 	SpuInit();
 	InitGeom();
-	SetGeomOffset(160, 128);
+	SetGeomOffset(160, SCREEN_H / 2);
 	scr_z = 256;
 	SetGeomScreen(256);
 	MemCardInit(1);
@@ -1844,6 +1854,8 @@ int redriver2_main(int argc, char** argv)
 	// this is the only difference between the files on CD
 #ifdef DEMO_VERSION
 	ScreenNames = OPMScreenNames;
+#elif defined(REGION_AUTO)
+	ScreenNames = gPalVersion ? PALScreenNames : NTSCScreenNames;
 #elif NTSC_VERSION
 	ScreenNames = NTSCScreenNames;
 

@@ -10,6 +10,7 @@
 #include "psx/types.h"
 #include "psx/libgte.h"
 #include "psx/libgpu.h"
+#include "psx/libetc.h"
 #include "psx/libpad.h"
 #include <string.h>
 #include "PsyX/PsyX_public.h"
@@ -136,7 +137,7 @@ void PsyX_EndScene(void) { PGXP_ClearCache(); trace_frame(); tick(1); }
 #else
 void PsyX_EndScene(void) { tick(1); }
 #endif
-void PsyX_GetPSXWidescreenMappedViewport(struct _RECT16* r) { r->x = 0; r->y = 0; r->w = 320; r->h = 256; }
+void PsyX_GetPSXWidescreenMappedViewport(struct _RECT16* r) { r->x = 0; r->y = 0; r->w = 320; r->h = g_vmode == MODE_NTSC ? 240 : 256; }
 #endif
 void PsyX_UpdateInput(void) {}
 int PsyX_LookupKeyboardMapping(const char*, int def) { return def; }

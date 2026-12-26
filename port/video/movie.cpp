@@ -24,7 +24,7 @@
 
 extern "C" int PsyX_Sys_GetVBlankCount();
 
-enum { QUEUE = 40, BATCH = 32, RATE = 25, SOUND_EVERY = 16 };	/* pictures; sectors read at once; pictures a second; sectors */
+enum { QUEUE = 40, BATCH = 32, SOUND_EVERY = 16 };	/* pictures; sectors read at once; sectors */
 
 struct Picture { int frame, bytes, width, height; unsigned char data[STR_MAX_SECTORS * STR_PAYLOAD]; };
 
@@ -87,7 +87,7 @@ static unsigned clock_frames(Movie* m)
 	const int vblank = PsyX_Sys_GetVBlankCount(), passed = vblank - m->vblank;
 	m->vblank = vblank;
 	if (heard != m->heard || (!m->count && m->file)) m->stuck = 0;
-	else if ((m->stuck += passed) > RATE) m->ahead += passed * MOVIE_RATE / 50;
+	else if ((m->stuck += passed) > VBLANKS_PER_SECOND / 2) m->ahead += passed * MOVIE_RATE / VBLANKS_PER_SECOND;
 	m->heard = heard;
 	return heard + m->ahead;
 }
@@ -131,10 +131,13 @@ static void play(const RENDER_ARG* arg, bool subtitles)
 	const int gain = master_volume < 0 ? 0 : master_volume > 16384 ? 4096 : master_volume / 4;
 	Spu_MovieOpen(gain);
 	while (read_more(m)) {}
+	const int rate = m->count ? Str_Rate(m->queue[(m->first + m->count - 1) % QUEUE].frame, m->position) : 25;
 	m->vblank = PsyX_Sys_GetVBlankCount();
 	Spu_MoviePlay();
 	ReadControllers();			/* a button already down doesn't skip */
 
+	/* The game counts in its own version's pictures; a second language's may be of the other. */
+	const int recap = arg->recap * rate / PAL_OR_NTSC(25, 30);
 	int shown = 0, dropped = 0, damaged = 0, last = 0, fade = 255;
 	unsigned longest = 0, longestRead = 0;
 	unsigned long long total = 0;
@@ -143,7 +146,7 @@ static void play(const RENDER_ARG* arg, bool subtitles)
 		unsigned from = microseconds(), taken;
 		if (read_more(m) && (taken = microseconds() - from) > longestRead) longestRead = taken;
 
-		const int due = clock_frames(m) / (MOVIE_RATE / RATE) + 1;
+		const int due = clock_frames(m) / (MOVIE_RATE / rate) + 1;
 		if (!m->count)
 		{
 			if (!m->file && due > last) break;
@@ -155,7 +158,7 @@ static void play(const RENDER_ARG* arg, bool subtitles)
 		}
 		const Picture& p = m->queue[m->first];
 		if (p.frame > due) continue;
-		if (arg->recap && p.frame > arg->recap) break;
+		if (recap && p.frame > recap) break;
 		from = microseconds();
 		if (!Str_Decode(p.data, p.bytes, p.width, p.height, m->rgba)) damaged++;
 		taken = microseconds() - from;
@@ -173,8 +176,8 @@ static void play(const RENDER_ARG* arg, bool subtitles)
 		Spu_MovieGain(gain * fade / 255);
 	}
 	Spu_MovieClose();
-	PsyX_Log_Info("[movie] %d: %d pictures shown, %d dropped, %d damaged; decoding %u us, at most %u; reading at most %u us%s\n",
-		number, shown, dropped, damaged, shown ? (unsigned)(total / shown) : 0, longest, longestRead, m->ahead ? "; no sound" : "");
+	PsyX_Log_Info("[movie] %d: %d pictures shown, %d a second, %d dropped, %d damaged; decoding %u us, at most %u; reading at most %u us%s\n",
+		number, shown, rate, dropped, damaged, shown ? (unsigned)(total / shown) : 0, longest, longestRead, m->ahead ? "; no sound" : "");
 	if (m->file) fclose(m->file);
 	free(m);
 	FreeCredits();
@@ -194,6 +197,7 @@ int FMV_main(RENDER_ARGS* args)
 	draw.clip.x = -512; draw.clip.w = 1200;
 	draw.clip.y = -1; draw.clip.h = 512;
 	disp.isinter = 0;
+	disp.disp.h = SCREEN_H;		/* where the subtitles of each version are made for */
 	PutDrawEnv(&draw);
 	PutDispEnv(&disp);
 

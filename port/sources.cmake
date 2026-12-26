@@ -22,7 +22,7 @@ set(PORT_SOURCES ${CMAKE_CURRENT_LIST_DIR}/audio/spu.cpp
 
 set(GAME_INCLUDES ${CMAKE_CURRENT_LIST_DIR}/host/compat ${SRC}/Game ${SRC}
   ${PSY}/include ${PSY}/include/psx ${PSY}/src/psx)
-set(GAME_DEFINITIONS PAL_VERSION DEBUG_OPTIONS NO_HIRES_FONTS PAD_TEXT_INPUT NDEBUG)
+set(GAME_DEFINITIONS REGION_AUTO DEBUG_OPTIONS NO_HIRES_FONTS PAD_TEXT_INPUT NDEBUG)
 # The game is C compiled as C++ (as in premake5.lua).
 # -fsigned-char: PowerPC defaults to unsigned char, the PC game assumes signed.
 set(GAME_OPTIONS -x c++ -std=gnu++11 -g -fpermissive -w -include cstdarg

@@ -814,13 +814,8 @@ void SetupDrawBufferData(int num_players)
 		}
 	}
 
-#ifdef PAL_VERSION
 	InitMatrix(aspect);
-	aspect.m[1][1] = 4300;
-#else
-	InitMatrix(aspect);
-	aspect.m[1][1] = 4096;
-#endif
+	aspect.m[1][1] = PAL_OR_NTSC(4300, 4096);
 }
 
 // [D] [T]

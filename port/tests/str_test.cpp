@@ -18,7 +18,7 @@ int main(int argc, char** argv)
 	static short sound[XA_FRAMES * 2];
 	FILE* f = argc > 1 ? fopen(argv[1], "rb") : 0;
 	if (!f) return 2;
-	int pictures = 0, damaged = 0, odd = 0, sounds = 0, got = 0, at = 0, history[4] = {}, peak = 0;
+	int pictures = 0, damaged = 0, odd = 0, sounds = 0, got = 0, at = 0, history[4] = {}, peak = 0, rate = 0;
 	unsigned h = 2166136261u, hs = h;
 	for (; fread(sector, STR_SECTOR, 1, f) == 1; at++)
 	{
@@ -41,6 +41,7 @@ int main(int argc, char** argv)
 		got = s.chunk + 1;
 		if (got < s.chunks) continue;
 		got = 0; pictures++;
+		if (pictures == 32) rate = Str_Rate(s.frame, at + 1);	/* as the player does, at about that time */
 		if (s.frame != pictures) odd++;
 		if (!Str_Decode(data, s.bytes, s.width, s.height, rgba)) { damaged++; continue; }
 		h = hash(h, rgba, s.width * s.height * 4);
@@ -52,8 +53,9 @@ int main(int argc, char** argv)
 			fclose(out);
 		}
 	}
+	if (at && abs(pictures * 150 - rate * at) > at) odd++;	/* by more than a picture a second */
 	const char* name = strrchr(argv[1], '/');
-	printf("%s: %d pictures %08x, %d damaged; %d sound sectors %08x, peak %d; %d out of place\n",
-		name ? name + 1 : argv[1], pictures, h, damaged, sounds, hs, peak, odd);
+	printf("%s: %d pictures, %d a second, %08x, %d damaged; %d sound sectors %08x, peak %d; %d out of place\n",
+		name ? name + 1 : argv[1], pictures, rate, h, damaged, sounds, hs, peak, odd);
 	return damaged || odd || !pictures;
 }

@@ -1,5 +1,6 @@
 #include "driver2.h"
 #include "sound.h"
+#include "system.h"
 #include "camera.h"
 #include "xmplay.h"
 #include "mission.h"
@@ -472,11 +473,7 @@ int CompleteSoundSetup(int channel, int bank, int sample, int pitch, int proximi
 
 	rate = samp->samplerate * pitch;
 	bpf = (rate / 4096);
-#ifdef PAL_VERSION
-	bpf /= 50;
-#else
-	bpf /= 60;
-#endif
+	bpf /= VBLANKS_PER_SECOND;
 
 	if (bpf == 0) 
 	{

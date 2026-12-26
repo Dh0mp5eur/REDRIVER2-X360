@@ -103,6 +103,13 @@ MISSION_STEP MissionLadder[] =
   { DML_CREDITS, 19, 28, 1 }
 };
 
+// [A] pictures of the recap movie: 25 a second on the European discs, 30 on the American ones
+unsigned short RecapFrameLengthNTSC[19] = {
+	618, 917, 1154, 1409, 1667, 1869, 2098,
+	2168, 2458, 2703, 2949, 1287, 1632,
+	1809, 1991, 2896, 3099, 3314, 3597
+};
+
 unsigned short RecapFrameLength[19] = {
 	515, 764, 962, 1174, 1389, 1558, 1748,
 	1806, 2048, 2253, 2458, 1072, 1360,
@@ -390,7 +397,7 @@ void State_MissionLadder(void* param)
 			RenderArgs.Args[0].render = 98;
 
 		RenderArgs.Args[0].credits = 0;
-		RenderArgs.Args[0].recap = RecapFrameLength[CurrentStep->recap - 1];
+		RenderArgs.Args[0].recap = PAL_OR_NTSC(RecapFrameLength, RecapFrameLengthNTSC)[CurrentStep->recap - 1];
 
 		RenderArgs.nRenders = 1;
 	}

@@ -474,7 +474,7 @@ void DrawLensFlare(void)
 	static char last_attempt_failed; // offset 0x0
 	static ushort buffer[16*10];
 
-	RECT16 viewp = { -1,-1,321,257 };
+	RECT16 viewp = { -1,-1,321,(short)(SCREEN_H + 1) };
 
 	int flarez;
 	int distance_to_sun;
@@ -562,7 +562,7 @@ void DrawLensFlare(void)
 	gte_stszotz(&flarez);
 	
 	xgap = sun_pers_conv_position.vx - 160;
-	ygap = sun_pers_conv_position.vy - 128;
+	ygap = sun_pers_conv_position.vy - SCREEN_H / 2;
 
 	//sun_pers_conv_position.vy = (short)((u_int)sun_pers_conv_position >> 0x10);
 	
@@ -614,7 +614,7 @@ void DrawLensFlare(void)
 					setSemiTrans(poly, 1);
 
 					poly->x0 = poly->x2 = (xpos + 160) - flaresize;
-					poly->y0 = poly->y1 = (ypos + 128) - flaresize;
+					poly->y0 = poly->y1 = (ypos + SCREEN_H / 2) - flaresize;
 
 					poly->x1 = poly->x3 = poly->x0 + pFlareInfo->size;
 					poly->y2 = poly->y3 = poly->y0 + pFlareInfo->size;
@@ -657,7 +657,7 @@ void DrawLensFlare(void)
 		if (sun_pers_conv_position.vx > -1 &&
 			sun_pers_conv_position.vy > -1 &&
 			sun_pers_conv_position.vx + 16 < 321 &&
-			sun_pers_conv_position.vy + 10 < 257)
+			sun_pers_conv_position.vy + 10 < SCREEN_H + 1)
 		{
 			last_attempt_failed = 0;
 

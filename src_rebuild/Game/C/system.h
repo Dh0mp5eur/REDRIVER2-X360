@@ -122,7 +122,23 @@ extern DRAW_MODE draw_mode_ntsc;
 #define SCREEN_FB	512
 #define SCREEN_FB_H	256
 
-#ifdef PAL_VERSION
+#ifdef REGION_AUTO
+// [A] one program for both: chosen at the start, by the game's files
+extern int gPalVersion;
+#define PAL_OR_NTSC(pal, ntsc)	(gPalVersion ? (pal) : (ntsc))
+#elif defined(PAL_VERSION)
+#define PAL_OR_NTSC(pal, ntsc)	(pal)
+#else
+#define PAL_OR_NTSC(pal, ntsc)	(ntsc)
+#endif
+
+#define VBLANKS_PER_SECOND	PAL_OR_NTSC(50, 60)
+
+#ifdef REGION_AUTO
+#define SCREEN_H	PAL_OR_NTSC(256, 240)
+#define draw_mode	PAL_OR_NTSC(draw_mode_pal, draw_mode_ntsc)
+#define video_mode	PAL_OR_NTSC(MODE_PAL, MODE_NTSC)
+#elif defined(PAL_VERSION)
 #define SCREEN_H	256
 #define draw_mode draw_mode_pal
 #define video_mode MODE_PAL

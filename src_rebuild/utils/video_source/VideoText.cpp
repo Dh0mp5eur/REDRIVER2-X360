@@ -234,7 +234,7 @@ void PrintSubtitleText(SUBTITLE* sub)
 	char* str = sub->text;
 
 	// skip some trailing spaces
-	while (isspace(*str)) {
+	while (isspace((u_char)*str)) {
 		str++;
 	}
 
@@ -253,7 +253,7 @@ void DisplaySubtitles(int frame_number)
 
 #define CREDITS_START_FRAME				700
 #define CREDITS_STOP_FRAME				5450
-#define CREDITS_FADE_START_FRAME		5900
+#define CREDITS_FADE_START_FRAME		PAL_OR_NTSC(5900, 5600)	// the American movie has 5698 pictures
 
 void DisplayCredits(int frame_number)
 {

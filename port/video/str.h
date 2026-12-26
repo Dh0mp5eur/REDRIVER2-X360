@@ -20,6 +20,10 @@ struct StrSector
 };
 StrSector Str_Parse(const unsigned char* sector);
 
+/* Pictures a second, from those among a movie's first sectors: 25 on the European discs, 30
+ * on the American ones. The drive gives 150 sectors a second. */
+static inline int Str_Rate(int pictures, int sectors) { return pictures * 150 * 2 > sectors * 55 ? 30 : 25; }
+
 /* A picture's bitstream, versions 2 and 3, to rows of R, G, B, 255 bytes; false if it's damaged. */
 bool Str_Decode(const unsigned char* data, int bytes, int width, int height, unsigned char* rgba);
 

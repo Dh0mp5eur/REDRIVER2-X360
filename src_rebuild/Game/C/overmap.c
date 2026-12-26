@@ -1453,7 +1453,7 @@ void DrawOverheadMap(void)
 // [D] [T]
 void SetFullscreenMapMatrix(void)
 {
-	VECTOR translate = { 160, 0, 128 };
+	VECTOR translate = { 160, 0, SCREEN_H / 2 };
 	int direction;
 
 	if (gUseRotatedMap == 0)
@@ -1760,7 +1760,7 @@ void DrawFullscreenMap(void)
 	}
 
 	target.vx = 160;
-	target.vz = 128;
+	target.vz = SCREEN_H / 2;
 
 	DrawFullscreenTargets();
 

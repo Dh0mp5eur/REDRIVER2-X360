@@ -20,7 +20,7 @@ void ReInitSystem(void)
 	ResetGraph(1);
 	SetVideoMode(video_mode);
 	InitGeom();
-	SetGeomOffset(160, 128);
+	SetGeomOffset(160, SCREEN_H / 2);
 	scr_z = 256;
 	SetGeomScreen(256);
 	MemCardInit(1);

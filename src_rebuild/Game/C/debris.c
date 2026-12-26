@@ -3756,7 +3756,7 @@ void DrawRainDrops(void)
 
 		if (z - 151U < 2000 && 
 			poly->x2 > -101 && poly->x2 < 421 && 
-			poly->y2 > -51 && poly->y2 < 257) 
+			poly->y2 > -51 && poly->y2 < SCREEN_H + 1) 
 		{
 			if (*(u_int *)&RainPtr->oldposition != 0) 
 			{				
