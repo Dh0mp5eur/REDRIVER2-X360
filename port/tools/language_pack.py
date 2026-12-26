@@ -15,7 +15,7 @@ import shutil
 import sys
 
 SKIPPED = (".BIN", ".LNG")
-MENUS = os.path.join("DATA", "SCRS.BIN")	# data, not a program
+MENUS = "DATA/SCRS.BIN"	# data, not a program
 
 
 def main(game, language, disc1, disc2, voices):
@@ -27,6 +27,7 @@ def main(game, language, disc1, disc2, voices):
             for f in files:
                 source = os.path.join(folder, f)
                 name = os.path.normpath(os.path.join(prefix, os.path.relpath(source, top)))
+                name = name.replace(os.sep, "/")  # as the game reads FILES.TXT, on Windows too
                 if (f.endswith(SKIPPED) and name != MENUS) or name in names:
                     continue
                 if not os.path.exists(os.path.join(game, name)):
@@ -40,7 +41,7 @@ def main(game, language, disc1, disc2, voices):
                 names.add(name)
                 size += os.path.getsize(to)
     names |= {n[:-4] + ".SBN" for n in names if n.startswith("XA/") and n.endswith(".wav")}
-    with open(os.path.join(out, "FILES.TXT"), "w") as f:
+    with open(os.path.join(out, "FILES.TXT"), "w", newline="\n") as f:
         f.write("".join(n + "\n" for n in sorted(names)))
     print(f"{len(names)} files, {size >> 20} MB")
 

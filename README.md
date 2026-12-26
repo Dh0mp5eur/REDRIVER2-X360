@@ -59,38 +59,20 @@ port/xbox360/build.sh
 
 ## Prepare the game's files
 
-Set the paths of your two images, then run the rest as it is. Your images are only read.
+One command takes your images and makes everything the game needs in `../game/run`: give it the two English discs, the two French ones, or all four, in any order. A folder stands for every `.bin` in it. Your images are only read. It takes a minute or two and about 3 GB of free space with four discs.
 
 <!-- prepare -->
 ```bash
-CD1="/path/to/disc1.bin"
-CD2="/path/to/disc2.bin"
-
-mkdir -p ../game/run
-python3 -I port/tools/extract_disc.py "$CD1" ../game/disc1
-python3 -I port/tools/extract_disc.py "$CD2" ../game/disc2
-python3 -I port/tools/extract_xa.py "$CD1" ../game/voices
-cp -r ../game/disc1/DRIVER2 ../game/disc2/DRIVER2 ../game/run/
-cp ../game/voices/*.wav ../game/run/DRIVER2/XA/
-cp -r data/DRIVER2 data/config.ini ../game/run/
+python3 -I port/tools/prepare.py /path/to/disc1.bin /path/to/disc2.bin
 ```
 
-### French version
+On Windows, drop the `.bin` or `.cue` files onto `port\tools\prepare.bat`, or double-click it and choose them one at a time. It needs [Python 3](https://www.python.org/downloads/). The window to choose files is **not tested**.
 
-Do this after the step above. The English files stay: the game uses the French ones when the console is set to French.
+- With the four discs, the game is in French when the console is set to French, and in English otherwise.
+- With the French discs alone, the game is in French whatever the console's language, and voices have no subtitles. Tested on a PC only.
+- To make the files again, or to add a language, first delete `../game/run/DRIVER2`.
 
-<!-- french -->
-```bash
-FR1="/path/to/french-disc1.bin"
-FR2="/path/to/french-disc2.bin"
-
-python3 -I port/tools/extract_disc.py "$FR1" ../game/fr1
-python3 -I port/tools/extract_disc.py "$FR2" ../game/fr2
-python3 -I port/tools/extract_xa.py "$FR1" ../game/frvoices
-python3 -I port/tools/language_pack.py ../game/run/DRIVER2 FR ../game/fr1 ../game/fr2 ../game/frvoices
-```
-
-The same tool takes `IT`, `GE` and `SP` for Italian, German and Spanish discs. **Not tested.**
+Only the PAL discs in English (SLES-02993 and 12993) and French (SLES-02994 and 12994) are recognised. For Italian, German or Spanish discs, `port/tools/language_pack.py` adds their files by hand (see the top of the script). **Not tested.**
 
 ## Install
 

@@ -59,38 +59,20 @@ port/xbox360/build.sh
 
 ## Préparer les fichiers du jeu
 
-Indiquez le chemin de vos deux images, puis lancez le reste tel quel. Vos images sont seulement lues.
+Une seule commande prend vos images et prépare tout ce qu'il faut au jeu dans `../game/run` : donnez-lui les deux disques anglais, les deux français, ou les quatre, dans n'importe quel ordre. Un dossier vaut pour tous les `.bin` qu'il contient. Vos images sont seulement lues. Comptez une à deux minutes et environ 3 Go libres avec quatre disques.
 
 <!-- prepare -->
 ```bash
-CD1="/chemin/vers/disque1.bin"
-CD2="/chemin/vers/disque2.bin"
-
-mkdir -p ../game/run
-python3 -I port/tools/extract_disc.py "$CD1" ../game/disc1
-python3 -I port/tools/extract_disc.py "$CD2" ../game/disc2
-python3 -I port/tools/extract_xa.py "$CD1" ../game/voices
-cp -r ../game/disc1/DRIVER2 ../game/disc2/DRIVER2 ../game/run/
-cp ../game/voices/*.wav ../game/run/DRIVER2/XA/
-cp -r data/DRIVER2 data/config.ini ../game/run/
+python3 -I port/tools/prepare.py /chemin/vers/disque1.bin /chemin/vers/disque2.bin
 ```
 
-### Version française
+Sous Windows, déposez les fichiers `.bin` ou `.cue` sur `port\tools\prepare.bat`, ou double-cliquez dessus et choisissez-les un par un. Il faut [Python 3](https://www.python.org/downloads/). La fenêtre de choix des fichiers n'est **pas testée**.
 
-À faire après l'étape précédente. Les fichiers anglais restent : le jeu prend les français quand la console est réglée en français.
+- Avec les quatre disques, le jeu est en français quand la console est réglée en français, et en anglais sinon.
+- Avec les disques français seuls, le jeu est en français quelle que soit la langue de la console, et les voix n'ont pas de sous-titres. Testé sur PC seulement.
+- Pour refaire les fichiers, ou ajouter une langue, supprimez d'abord `../game/run/DRIVER2`.
 
-<!-- french -->
-```bash
-FR1="/chemin/vers/disque1-francais.bin"
-FR2="/chemin/vers/disque2-francais.bin"
-
-python3 -I port/tools/extract_disc.py "$FR1" ../game/fr1
-python3 -I port/tools/extract_disc.py "$FR2" ../game/fr2
-python3 -I port/tools/extract_xa.py "$FR1" ../game/frvoices
-python3 -I port/tools/language_pack.py ../game/run/DRIVER2 FR ../game/fr1 ../game/fr2 ../game/frvoices
-```
-
-Le même outil accepte `IT`, `GE` et `SP` pour des disques italiens, allemands ou espagnols. **Non testé.**
+Seuls les disques PAL anglais (SLES-02993 et 12993) et français (SLES-02994 et 12994) sont reconnus. Pour des disques italiens, allemands ou espagnols, `port/tools/language_pack.py` ajoute leurs fichiers à la main (voir le début du script). **Non testé.**
 
 ## Installer
 
