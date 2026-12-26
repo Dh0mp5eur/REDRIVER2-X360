@@ -219,7 +219,8 @@ int SaveReplayToBuffer(char *buffer)
 	memcpy((u_char*)pt, (u_char*)ReplayParameterPtr, sizeof(REPLAY_PARAMETER_BLOCK));
 	pt += sizeof(REPLAY_PARAMETER_BLOCK);
 
-	memcpy((u_char*)pt, (u_char*)PlayerWayRecordPtr, sizeof(SXYPAIR) * MAX_REPLAY_WAYPOINTS);
+	// [A] from the first one: PlayerWayRecordPtr has moved on with each waypoint
+	memcpy((u_char*)pt, (u_char*)(ReplayParameterPtr + 1), sizeof(SXYPAIR) * MAX_REPLAY_WAYPOINTS);
 	pt += sizeof(SXYPAIR) * MAX_REPLAY_WAYPOINTS;
 
 	memcpy((u_char*)pt, (u_char*)PlaybackCamera, sizeof(PLAYBACKCAMERA) * MAX_REPLAY_CAMERAS);
