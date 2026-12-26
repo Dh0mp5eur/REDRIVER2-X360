@@ -1,0 +1,204 @@
+# How the port works, and how to go on with it
+
+For whoever wants to understand, fix or continue the Xbox 360 port. How to build and install it is in the [README](../README.md).
+
+1. [Overview](#1-overview)
+2. [Working on the port](#2-working-on-the-port)
+3. [Big-endian data](#3-big-endian-data)
+4. [Rendering](#4-rendering)
+5. [Sound, pad, movies and saves](#5-sound-pad-movies-and-saves)
+6. [Game files and languages](#6-game-files-and-languages)
+7. [Performance](#7-performance)
+8. [Finding a problem on the console](#8-finding-a-problem-on-the-console)
+9. [Bugs fixed in the shared code](#9-bugs-fixed-in-the-shared-code)
+10. [Roadmap](#10-roadmap)
+
+## 1. Overview
+
+[REDRIVER2](https://github.com/OpenDriver2/REDRIVER2) is the game. It calls the PlayStation's libraries, which [PsyCross](https://github.com/OpenDriver2/PsyCross) provides on PC with SDL2, OpenGL and OpenAL. The port keeps the game and most of PsyCross, and replaces what talks to the machine. The console build uses [xSDK](https://github.com/xenosworks/xsdk) and [vulkan4xenon](https://github.com/xenosworks/vulkan4xenon), never Microsoft's SDK.
+
+| Folder | What it is |
+| --- | --- |
+| `src_rebuild/Game` | The game. The port's changes are mostly the conversion of data (section 3) |
+| `src_rebuild/PsyCross` | Submodule, branch `xbox360` of [the fork](https://github.com/Dh0mp5eur/PsyCross/tree/xbox360) |
+| `port/xbox360` | Console: build, start, time, pad, log, crash report; `deploy.py` for FTP |
+| `port/render` | PsyCross's renderer (`GR_*`) on Vulkan, for the console and for screenshots on a PC |
+| `port/audio` | The PlayStation's sound chip in software |
+| `port/video` | Movies, read from the discs' own files |
+| `port/prepare` | Makes the game's files on the console, at the first start |
+| `port/tools` | The same on a PC |
+| `port/host` | The game on a PC without a window, as x86 (little-endian) and PowerPC (big-endian) |
+| `port/tests` | Tests, nearly all comparing those two |
+| `port/release` | Makes a release's archives |
+| `port/sources.cmake` | Source files and options shared by all these builds |
+
+The build is for the European version: `PAL_VERSION`, 50 Hz, 25 frames per second. The game is C compiled as C++, as in `premake5.lua`, with `-fsigned-char`: PowerPC's `char` is unsigned by default and the game expects the opposite.
+
+Parts of `port/` come from [ctr360](https://github.com/dougieprishpreed/ctr360), under the GPL-3.0. Look there first when something new is needed: it solved many of the same problems.
+
+## 2. Working on the port
+
+### Setting up
+
+Everything was done on Debian 13, under WSL. Clone into the Linux file system, not under `C:`.
+
+- Follow "Build it yourself" in the README. `deps.sh` puts the compilers in `../deps`. Its work folder, `toolchain-work`, takes 7 GB; of it, only `port/release/make.py` still needs a file (Newlib's licence).
+- For the tests, install the packages listed in the README's "For developers", and make the game's files in `../game/run` with `port/tools/prepare.py`. No test can run without your own discs.
+
+### The order that works
+
+1. Change the code, then run `port/tests/run_tests.sh` (under a minute). It builds both PC versions and compares them.
+2. If the change can be seen, take screenshots with `port/render/shot.sh`.
+3. If it touches data or the game itself, run `port/tests/trace_all.sh`.
+4. Only then build with `port/xbox360/build.sh`, send it with `deploy.py`, play, and read `default.log`.
+
+A test that passes on PC says nothing about the traps of the console's graphics chip (section 4). Someone has to look at the television.
+
+### Commands
+
+Each script explains itself in its first lines.
+
+| Command | Use |
+| --- | --- |
+| `port/host/build.sh [le\|be\|both]` | Build the PC versions; logs in `build-host/` |
+| `port/host/run.sh le\|be [game arguments]` | Run one. A crash, or the end of `HOST_TIMEOUT`, prints the calls with files and lines |
+| `port/tests/run_tests.sh` | 3D maths, sound, four games, saves |
+| `port/tests/trace_all.sh [frames] [sets]` | 74 scenarios: story, mini-games, split screen, menus, special cars. `JOBS=8` runs several at once |
+| `port/tests/trace.sh NAME FRAMES [game arguments]` | One scenario |
+| `port/tests/gpu.sh` | What the primitive parser gives the renderer |
+| `port/tests/video.sh` | Every movie |
+| `port/tests/prepare.sh IMAGES` | The first start's work, stopped and resumed, in both languages |
+| `port/tests/artwork.py` | `deploy.py art`, with a false FTP server |
+| `port/render/shot.sh NAME [game arguments]` | 1280×720 pictures in `build-host/shots/`; run `port/render/lavapipe.sh` once before |
+
+Useful game arguments: `-nofmv -mission 50 -gametype 1` (Take A Ride), `-mission 1 -gametype 0` (story), `-playercar 9`, `-playfmv 0`, `-replay FILE`.
+
+A **trace** has a line per frame: primitives, video memory, state of the game, sound. When the two versions differ, run again with `HOST_DUMP=<frame>` to list that frame's primitives. `HOST_PAD`, `HOST_KEYS` and the other variables are described at the top of `port/host/stubs/trace.cpp`.
+
+### Making a release
+
+1. Build, then play that very `default.xex` on a console.
+2. Commit everything, then `port/release/make.py vX.Y`. It writes `../release/REDRIVER2-X360-vX.Y.zip` and the source archive, which holds PsyCross: GitHub's own archives lack it, and the GPL requires the source.
+3. Try the `.zip` itself, from an empty folder on the console.
+4. Publish both archives.
+
+The zip's data comes from the repository, never from `../game`. **Nothing from the discs, and no cover or logo, goes into the repository or a release.**
+
+## 3. Big-endian data
+
+The discs' files are little-endian, the Xbox 360 is big-endian. The rule is: **convert in place, once, right after loading**, with `Game/C/dr2endian.h`. On little-endian machines all of it compiles to nothing.
+
+```c
+SwapLE16(ptr, count);
+SwapLE32(ptr, count);
+SwapLEFields(ptr, count, "hhi");   // records: b = 1 byte, h = 2, i = 4
+```
+
+What must stay true:
+
+- **Video memory stays little-endian.** Pixels and palettes given to `LoadImage` and returned by `StoreImage` have the files' byte order on every machine. Code that changes a palette converts it, changes it, and puts it back.
+- **Primitives.** `r, g, b, code` and `u, v` are bytes; `x, y, clut, tpage` are native 16-bit values. Write a whole 32-bit colour with `SetLE32`, `u, v` with their `clut` or `tpage` with `SetPrimUV`, and load a colour into the GTE with `gte_ldrgbv`.
+- **`DR_*` commands** are words in the PlayStation's order: read and write them with `PRIM_WORD` (`libgpu.h`).
+- **Models**: their layout is described above `SwapModelData` in `models.c`. Converting data twice, for example when two cars share a model, breaks it as surely as not converting it.
+- **Saves and replays** are little-endian on the drive, so they are the same as on PC.
+
+Not covered:
+
+- the levels of the alpha 1.6 demo (`gDemoLevel`);
+- high-resolution fonts, left out with `NO_HIRES_FONTS`;
+- replacement models and textures (`overrideContent`) and the cutscene recorder: converted, never tested.
+
+## 4. Rendering
+
+`port/render/render_vk.cpp` does what PsyCross's OpenGL renderer does. The PlayStation's 1024×512 video memory is a texture, one texel per 16-bit pixel, and the shaders decode the 4, 8 and 16-bit formats. A copy in ordinary memory is the reference. What the game writes there is sent in rectangles by `GR_UpdateVRAM`.
+
+The picture is 1280×720. The console scales it to the television's mode.
+
+Traps of the console's chip, none of which show on a PC:
+
+- **A texture of 16 rows or fewer is read 16 rows too far**, as if it had mipmaps. Palettes were wrong because of it. Uploads are widened to 32 rows.
+- **Every variant of `psx.frag` must read all its inputs**, or registers of the draw before are overwritten. ctr360 found this one.
+- **Uploads are aligned** to 8 pixels, and 4 KB in memory. Otherwise vulkan4xenon does them with the processor, very slowly.
+- Shaders have no bitwise operations: use arithmetic.
+
+The game reads the picture back in one place, for the sun's glare (`sky.c`). It gets the pixels two frames late, without waiting.
+
+Read xSDK's `docs/PITFALLS.md` before changing the renderer. ctr360 also has an xSDK patch for interlaced outputs (`tools/xsdk/patches/`), which is not applied here.
+
+## 5. Sound, pad, movies and saves
+
+**Sound.** `port/audio/spu.cpp` computes the 24 voices, their envelopes and the echo with integers only, so every machine gives the same samples. It runs at 44.1 kHz and is converted to 48 kHz, in a thread of its own on the console. The echo is the only one the game asks for, with its values fixed in the file.
+
+**Pad.** The motors stop by themselves 200 ms after the game's last order, as in PsyCross. In the menus, the pause menu and its map, the left stick also works as the D-pad (`MenuStickButtons` in `pad.c`).
+
+**Movies.** The discs' `.STR` files are played as they are: 320×192, 25 pictures per second, one sector in 16 for sound. `str.cpp` decodes, `movie.cpp` plays. The sound is the clock, and late pictures are dropped. Everything runs in the game's thread. If a slow drive makes pictures jump, reading in another thread is the thing to try (`read_more`). The text is shared with the PC version, in `VideoText.cpp`; `VideoPlayer.cpp`, the PC's player, was reduced to match and **has not been compiled since**.
+
+**Saves.** `Save/` holds `config.dat` and `progress.dat`, and replays are in `Replays/`, both beside `default.xex`.
+
+## 6. Game files and languages
+
+At the first start, `port/prepare/prepare.cpp` makes the game's files from the two `.bin` images: it extracts the discs and decodes the cutscenes' voices. `port/tools/prepare.py` does the same on a PC. **Both must give identical files**, which `port/tests/prepare.sh` checks.
+
+It can be stopped at any moment:
+
+- `DRIVER2/prepare.tmp` exists as long as files are missing;
+- each file is written as `NAME.part` and renamed once complete;
+- `prepare.tmp` becomes `prepare.end` when everything is there. Only then are the images deleted, then `prepare.end`.
+
+Discs are recognised by the serial number in their `SYSTEM.CNF`, whatever the file's name. The list is in both programs: `DISCS` in `prepare.py`, `s_serials` in `prepare.cpp`.
+
+**Two languages are at work.** Menus, voices, movies and missions come from the discs. The other texts come from `DRIVER2/LANG` and follow the console's language, or English if the game doesn't have it. The voice subtitles in this repository (`XA/*.SBN`) are REDRIVER2's, in English: they are removed when the discs are French.
+
+A second language can be added to an installation by hand, with `port/tools/language_pack.py`. It puts only the files that differ in `DRIVER2/FR`, with a list, `FILES.TXT`. `utils/fs.cpp` takes them when the console is in that language.
+
+No text was translated for this port: they all come from the discs or from REDRIVER2. Please keep it so.
+
+## 7. Performance
+
+The processor is the limit; the graphics chip was never waited for. `default.log` gives, every 5 seconds, the frames drawn, the longest one, and the time left (`us idle`, out of 40,000 per frame).
+
+Split screen in Chicago first ran at 20 to 24 frames per second. Half of the game's time was spent emulating the GTE, the PlayStation's 3D coprocessor. Its main functions were rewritten in the PsyCross fork (`GTE_RotTransPers`, `psx/cop2_access.h`, half floats), with results identical to the bit. A frame of 6,100 triangles went from 46 to about 30 ms.
+
+Split screen now holds 25 frames per second, but for 24.5 at times above 8,000 triangles. The next things to look at are `MakeVertexQuad` and the primitive parser, in `PsyX_GPU.cpp`.
+
+## 8. Finding a problem on the console
+
+- **`default.log`**, beside `default.xex`, describes the last session. `deploy.py log` prints it.
+  - `[render]` frames, triangles, waiting and idle times;
+  - `[sound] a minute` must say 0 gaps;
+  - `[movie]` pictures shown, dropped and damaged;
+  - `[pad]` the controller, and whether the console accepts the motors' orders (`result 0`);
+  - `[prepare]` the first start's work.
+  - `open: NtCreateFile(...) failed` is usually harmless: the game looks for many optional files.
+  - `SPU: transfer of 20496 bytes at 509248 goes past its memory`, in Havana by day, comes from the game's own data and is harmless.
+- **A crash** leaves a `[fault]` report. `port/xbox360/where.sh default.log` gives the functions and lines, with the build that crashed.
+- **A wrong picture on the console only**: put an empty file named `render_check.txt` beside the game. The console then compares its video memory with the processor's, logs the differences (`[check]`) and saves `check_N.ppm`. It stops for a second each time. Differences in the displayed picture (x < 640) are normal.
+- **To reach every city and car**, add `unlockAll=1` to the `[game]` section of `config.ini`. Copy `Save/` first: if the game saves meanwhile, everything stays unlocked.
+
+## 9. Bugs fixed in the shared code
+
+These were found by the port and are not specific to it. The first three could go to OpenDriver2; none has been proposed yet.
+
+| Bug | Where |
+| --- | --- |
+| `SaveReplayToBuffer` copied the waypoints from a pointer that had already moved past them: they were lost, and cameras were read in their place | `replays.c`, `37f68e8f` |
+| `SquareRoot0` read outside its table when a sum of squares went over 31 bits | PsyCross, `a4aa369` |
+| Some car models have polygons with texture set 255, which read outside a table | `cars.c`, `dbba8895` |
+| Voice subtitles ran 15% late in PAL: 17 ms per frame instead of 20 | `xaplay.c`, `a792154f` |
+
+## 10. Roadmap
+
+### Never tested
+
+RGH and JTAG consoles, 4:3 output, USB drives, the whole story, Italian, German and Spanish discs. `deps.sh` has not been run again from nothing since it was written.
+
+### Known bugs
+
+**Automatic cameras of a replay watched right after playing.** The cause is known. `InitPadRecording` (`replays.c`) sets `PlayerWayRecordPtr` when a recording begins, but not in its `else` branch, when the replay is watched. The pointer is then still after the last waypoint, and `director.c` reads past them. In a replay saved on the console, the entries after the last waypoint held `0x7fff`, the mark `director.c` leaves on the waypoints it used. To do: put the pointer back to the first waypoint in that branch, then compare both PC versions and try it on the console. Loading a replay from a file does set the pointer; whether watching it a second time in a row is affected has not been checked.
+
+### Possible improvements
+
+- **US version (NTSC).** `PAL_VERSION` changes only five files of the game: `xaplay.c`, `system.h`, `sound.c`, `main.c` and `system.c`. To do: recognise the discs in both programs of section 6; choose the version, ideally in a single `default.xex`; check that their data converts well; hold 30 frames per second, where split screen barely holds 25.
+- **Italian, German and Spanish discs.** Add their serial numbers to the two lists of section 6, and test. Their texts are already in `DRIVER2/LANG`.
+- **PsyCross commits not taken**, to evaluate: `9be6c35` (colour of untextured shapes) and `7f238ef` (`rand()` as on the PlayStation; it may change how replays play).
+- **Omni360's Store** has a page of ports, with covers. Its maintainer adds them, with the port author's agreement.
