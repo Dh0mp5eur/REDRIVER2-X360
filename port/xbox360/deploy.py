@@ -3,13 +3,14 @@
 
 Usage: XBOX_HOST=<ip> XBOX_USER=<user> XBOX_PASS=<password> XBOX_DIR=<folder on the console>
        port/xbox360/deploy.py [log|new]
+XBOX_RUN: the game folder to copy, ../game/run by default.
 Only missing files and files of another size are sent; default.xex is always sent. "deploy.py log" prints default.log;
 "deploy.py new" creates the folder if the console lacks it.
 """
 import ftplib, os, sys
 
 repo = os.path.dirname(os.path.abspath(__file__)) + '/../..'
-run = repo + '/../game/run'
+run = os.environ.get('XBOX_RUN', repo + '/../game/run')
 missing = [v for v in ('XBOX_HOST', 'XBOX_USER', 'XBOX_PASS', 'XBOX_DIR') if not os.environ.get(v)]
 if missing:
     sys.exit('set ' + ', '.join(missing) + ' (see the top of this script)')
