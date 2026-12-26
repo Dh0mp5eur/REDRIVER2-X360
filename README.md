@@ -1,70 +1,70 @@
-# Driver 2 pour Xbox 360
+# REDRIVER2-X360
 
-Portage natif de *Driver 2* (PlayStation, 2000) sur Xbox 360, à partir de [REDRIVER2](https://github.com/OpenDriver2/REDRIVER2), le code du jeu reconstitué en C. Ce n'est pas un émulateur : le jeu est compilé pour la console avec [xSDK](https://github.com/xenosworks/xsdk), un kit libre, sans celui de Microsoft.
+**English** | [Français](README.fr.md)
 
-**Aucun fichier du jeu n'est fourni.** Il faut les images de vos propres disques européens (PAL).
+A native Xbox 360 port of **Driver 2** (PlayStation, 2000), based on [REDRIVER2](https://github.com/OpenDriver2/REDRIVER2), the game's code reverse-engineered back to C. It is not an emulator: the game is compiled for the console, entirely with open tools, [xSDK](https://github.com/xenosworks/xsdk) and [vulkan4xenon](https://github.com/xenosworks/vulkan4xenon), without the Microsoft Xbox 360 SDK.
 
-Le README d'origine de REDRIVER2 est dans [README.REDRIVER2.md](README.REDRIVER2.md).
+**The game isn't included:** you need your own European (PAL) discs.
 
-## Ce qui marche
+This is an unofficial, fan-made port. REDRIVER2's own README is kept in [README.REDRIVER2.md](README.REDRIVER2.md).
 
-- Histoire, balades, mini-jeux et écran partagé à deux manettes
-- Vidéos avec sous-titres, musique, bruitages, voix, vibrations
-- Sauvegardes et replays, au même format que REDRIVER2 sur PC
-- Image en 1280x720, 25 images par seconde, la cadence du jeu PAL
-- Textes du jeu dans la langue de la console : français, anglais, allemand, italien, espagnol (pour les menus, voir ci-dessous)
-- Menus en anglais, ou en français avec les disques français : ce sont les textes d'origine des disques
-- Voix, vidéos et textes des missions en français, avec les disques français
+## Features
 
-## Ce qui est testé
+- Story, Take A Ride, mini-games and two-player split screen
+- Movies with subtitles, music, sound effects, voices and controller vibration
+- 1280×720 widescreen picture with texture filtering, at 25 frames per second, the PAL game's own rate
+- Saves and replays in the same format as REDRIVER2 on PC
+- Game texts in the console's language: English, French, German, Italian or Spanish
+- Menus, voices, movies and mission texts in French with the French discs; in English otherwise
 
-| | État |
-|---|---|
-| Console avec ABadAvatar | Testé |
-| Console RGH | **Non testé** |
-| Console JTAG | **Non testé** |
-| Sortie 16:9 en 1080p | Testé |
-| Sortie 4:3 | **Non testé** |
-| Chicago, La Havane | Testé |
-| Las Vegas, Rio | Testé sur PC, **pas sur la console** |
-| Histoire complète | Début testé sur la console ; 21 missions vérifiées sur PC, sur leurs premières secondes |
-| Disques NTSC (États-Unis, Japon) | Non pris en charge |
+## Status
 
-Rien dans le programme n'est propre à ABadAvatar : il devrait se lancer aussi sur RGH et JTAG. Si vous l'essayez, dites ce qu'il en est, avec le fichier `default.log`.
+| | State |
+| --- | --- |
+| Console with ABadAvatar | Tested |
+| RGH and JTAG consoles | **Not tested** |
+| Widescreen (16:9) output | Tested, on a 1080p TV |
+| 4:3 output | **Not tested** |
+| Chicago, Havana | Tested |
+| Las Vegas, Rio | Tested on PC, **not on the console** |
+| Whole story | Beginning tested on the console; the first seconds of 21 missions checked on PC |
+| NTSC discs (USA, Japan) | Not supported |
 
-Limites connues :
+Nothing in the program is specific to ABadAvatar, so it should start on RGH and JTAG consoles too. If you try one, please say how it went.
 
-- En écran partagé, les scènes les plus chargées de Chicago descendent à 24,5 images par seconde.
-- Les disques n'ont pas de sous-titres pour les voix entendues en ville : avec les voix françaises, aucun n'est affiché. En anglais, ce sont ceux de REDRIVER2.
+## What you need
 
-## Ce qu'il faut
+- An Xbox 360 that can run unsigned homebrew, with a dashboard such as Aurora, and about 2 GB free on its hard drive
+- Your own dumps of both European discs, as raw `.bin` images (MODE2/2352): **SLES-02993** and **SLES-12993**
+- For the French version, the French discs as well: **SLES-02994** and **SLES-12994**
+- A PC with Linux, or Windows with WSL, and about 5 GB free for the game's files, plus several more for the compilers. Everything here was done on Debian 13.
+- A way to copy files to the console, such as FTP
 
-- Une Xbox 360 capable de lancer des programmes non signés, et environ 2 Go libres
-- Les deux disques européens de *Driver 2*, en images `.bin` (MODE2/2352) : SLES-02993 et SLES-12993
-- En plus, pour la version française : SLES-02994 et SLES-12994
-- Un PC sous Linux, ou Windows avec WSL, avec environ 5 Go libres pour les fichiers du jeu, plus la place des compilateurs. Tout a été fait sur Debian 13.
+There is no ready-made download yet: for now, you build `default.xex` yourself.
 
-Les commandes ci-dessous se lancent depuis le dossier de ce dépôt. Deux dossiers sont créés **à côté** de lui : `../deps` (compilateurs) et `../game` (fichiers du jeu).
+## Build
 
-## Compiler
+After `cd REDRIVER2-X360`, run every command on this page from that folder. Two folders are created **beside** it: `../deps` for the compilers and `../game` for the game's files.
 
-```
-sudo apt install build-essential bison flex texinfo libgmp-dev libmpfr-dev libmpc-dev curl xz-utils patch python3 cmake ninja-build git
-git submodule update --init
+```bash
+sudo apt install build-essential bison flex texinfo libgmp-dev libmpfr-dev libmpc-dev \
+  curl xz-utils patch python3 cmake ninja-build git
+git clone --recursive https://github.com/Dh0mp5eur/REDRIVER2-X360.git
+cd REDRIVER2-X360
 port/xbox360/deps.sh
 port/xbox360/build.sh
 ```
 
-`deps.sh` télécharge et construit les compilateurs. Il ne se lance qu'une fois et prend environ 40 minutes. `build.sh` crée `build-xbox360/default.xex`.
+`deps.sh` downloads and builds the compilers. It only has to run once, and took about 40 minutes on an old 4-core PC. `build.sh` then writes `build-xbox360/default.xex`.
 
-## Préparer les fichiers du jeu
+## Prepare the game's files
 
-Indiquez vos deux images, puis lancez le reste tel quel :
+Set the paths of your two images, then run the rest as it is. Your images are only read.
 
 <!-- prepare -->
-```
-CD1="/chemin/vers/disque1.bin"
-CD2="/chemin/vers/disque2.bin"
+```bash
+CD1="/path/to/disc1.bin"
+CD2="/path/to/disc2.bin"
 
 mkdir -p ../game/run
 python3 -I port/tools/extract_disc.py "$CD1" ../game/disc1
@@ -75,14 +75,14 @@ cp ../game/voices/*.wav ../game/run/DRIVER2/XA/
 cp -r data/DRIVER2 data/config.ini ../game/run/
 ```
 
-### Version française
+### French version
 
-À faire après l'étape précédente. Les fichiers anglais restent : le jeu prend les français (menus compris) quand la console est réglée en français.
+Do this after the step above. The English files stay: the game uses the French ones when the console is set to French.
 
 <!-- french -->
-```
-FR1="/chemin/vers/disque1-francais.bin"
-FR2="/chemin/vers/disque2-francais.bin"
+```bash
+FR1="/path/to/french-disc1.bin"
+FR2="/path/to/french-disc2.bin"
 
 python3 -I port/tools/extract_disc.py "$FR1" ../game/fr1
 python3 -I port/tools/extract_disc.py "$FR2" ../game/fr2
@@ -90,67 +90,118 @@ python3 -I port/tools/extract_xa.py "$FR1" ../game/frvoices
 python3 -I port/tools/language_pack.py ../game/run/DRIVER2 FR ../game/fr1 ../game/fr2 ../game/frvoices
 ```
 
-Le même outil accepte les codes `IT`, `GE` et `SP` pour des disques italiens, allemands ou espagnols. **Non testé.**
+The same tool takes `IT`, `GE` and `SP` for Italian, German and Spanish discs. **Not tested.**
 
-## Installer sur la console
+## Install
 
-Copiez dans un même dossier de la console `build-xbox360/default.xex` et tout le contenu de `../game/run` :
+Copy `build-xbox360/default.xex` and everything in `../game/run` to one folder on the console:
 
-```
+```text
 Driver2/
   default.xex
   config.ini
   DRIVER2/
 ```
 
-Lancez ensuite `default.xex` depuis votre dashboard. Le disque dur interne est testé ; une clé USB ne l'est pas.
+Then start `default.xex` from your dashboard. The internal hard drive is tested; a USB drive isn't.
 
-La copie peut aussi se faire par FTP. Le script n'envoie que ce qui manque ou a changé de taille :
+A script can do the copy over FTP. It only sends files that are missing or whose size changed:
 
+```bash
+XBOX_HOST=<address> XBOX_USER=<name> XBOX_PASS=<password> XBOX_DIR=<folder on the console> port/xbox360/deploy.py new
 ```
-XBOX_HOST=<adresse> XBOX_USER=<nom> XBOX_PASS=<mot de passe> XBOX_DIR=/Hdd1/Jeux/Driver2 port/xbox360/deploy.py new
-```
 
-`new` crée le dossier ; il est inutile les fois suivantes. Attention : un `config.ini` modifié sur la console sera remplacé par celui du PC.
+`new` creates the folder; leave it out the next times.
 
-## Commandes
+## Controls
 
-| Manette | En voiture | À pied |
-|---|---|---|
-| A | Accélérer | Avancer |
-| X | Freiner, reculer | Reculer |
-| B | Faire patiner les roues | Courir |
-| Y | Frein à main | Agir, monter en voiture |
-| LB | Braquer plus fort | |
-| LT, RT | Regarder à gauche, à droite ; les deux : derrière | Pareil |
-| Croix haut + Y, ou clic du stick droit | Sortir de la voiture | Monter en voiture |
-| Back | Changer de vue | |
+| Controller | Driving | On foot |
+| --- | --- | --- |
+| Left stick or D-pad | Steer | Move |
+| A | Accelerate | Walk forward |
+| X | Brake, reverse | Walk back |
+| B | Wheelspin | Run |
+| Y | Handbrake | Action, get in a car |
+| LB | Steer harder | |
+| LT / RT | Look left / right; both: look behind | Same |
+| D-pad up + Y, or right stick click | Get out of the car | Get in a car |
+| Back | Change view | |
 | Start | Pause | Pause |
 
-Un bouton passe les vidéos. Les boutons se changent dans `config.ini`, section `[controls_game]`.
+In the menus, A confirms. Any button skips a movie.
 
-## Sauvegardes et journal
+## Saves and updates
 
-- `Save/` et `Replays/` sont créés à côté de `default.xex`. Gardez-les si vous réinstallez le jeu.
-- Les réglages ne sont gardés que si vous choisissez d'enregistrer dans le menu.
-- `default.log` décrit la dernière partie : joignez-le à tout signalement. Après un plantage, `port/xbox360/where.sh default.log` donne les lignes du code en cause, avec la compilation d'origine.
+- `Save/` and `Replays/` are created beside `default.xex`. Back them up, and keep them when you update.
+- Settings are only kept if you choose to save them in the menu.
+- To update, replace `default.xex` and the `DRIVER2/` files that changed. `deploy.py` leaves your saves alone, but replaces a `config.ini` you changed on the console with the PC's.
 
-## Vérifier sur PC
+## Settings
 
-Le jeu tourne aussi sans écran sur PC, en version x86 et en version PowerPC, et les deux doivent donner exactement le même résultat. Il faut les fichiers du jeu et quelques paquets de plus :
+Edit `config.ini` beside `default.xex`, then restart the game. The most useful settings:
 
-```
+| Section | Setting | Effect |
+| --- | --- | --- |
+| `[render]` | `bilinearFiltering` | `1` smooths textures, `0` keeps them sharp |
+| `[game]` | `drawDistance` | How far the city is drawn, 441 to 1800 |
+| `[game]` | `fieldOfView` | 128 to 384; 256 is the default |
+| `[game]` | `dynamicLights` | `1` turns on dynamic street lights |
+| `[controls_game]` | | Which Xbox button does what |
+
+The file is shared with REDRIVER2 on PC, so window, keyboard and disc image settings do nothing here. Neither does `languageId`: the language is the console's.
+
+## Troubleshooting
+
+- **The menus are in English on a console set to French, German, Italian or Spanish.** Menus come from the discs: add the files of a disc in that language (see [French version](#french-version)).
+- **Voices heard in the city have no subtitles in French.** The discs have none. The English ones come from REDRIVER2.
+- **Split screen slows down a little.** The busiest scenes of Chicago go down to about 24.5 frames per second.
+- **A movie doesn't play.** A missing movie is skipped: check `DRIVER2/FMV/` on the console.
+- **Anything else:** [open an issue](https://github.com/Dh0mp5eur/REDRIVER2-X360/issues) with the city or mission, how to reproduce the problem, and the `default.log` written beside `default.xex`. It describes the last session.
+
+## For developers
+
+What is specific to the port is in [`port/`](port); changes to the game itself are in `src_rebuild/`, and those to PsyCross in [its fork](https://github.com/Dh0mp5eur/PsyCross/tree/xbox360).
+
+The PlayStation's data is little-endian and the Xbox 360 is big-endian. So the game also runs on PC without a window, as an x86 and as a PowerPC program, and both must give exactly the same result. The tests need the game's files and a few more packages:
+
+```bash
 sudo apt install gcc-i686-linux-gnu g++-i686-linux-gnu gcc-powerpc-linux-gnu g++-powerpc-linux-gnu qemu-user
-port/tests/run_tests.sh     # calculs 3D, son, quatre parties, sauvegardes
-port/tests/trace_all.sh     # 74 scénarios, environ 5 minutes ; après run_tests.sh
-port/tests/gpu.sh           # sommets envoyés à la puce graphique
-port/tests/video.sh         # vidéos
+port/tests/run_tests.sh     # 3D maths, sound, four games, saves
+port/tests/trace_all.sh     # 74 scenarios, about 5 minutes; after run_tests.sh
+port/tests/gpu.sh           # vertices sent to the graphics chip
+port/tests/video.sh         # movies
 ```
 
-## Licences et crédits
+After a crash on the console, `port/xbox360/where.sh default.log` gives the lines of code involved. It needs the build that crashed.
 
-- REDRIVER2 et PsyCross : licence MIT ([LICENSE](LICENSE), `src_rebuild/PsyCross/LICENSE`). Merci à SoapyMan, Fireboyd78 et à tous leurs contributeurs.
-- Une partie de `port/` (rendu, son, vidéo, système) reprend du code de [ctr360](https://github.com/dougieprishpreed/ctr360), sous **GPL-3.0** ([port/LICENSE](port/LICENSE)). Le `default.xex` est donc sous GPL-3.0 : toute diffusion doit être accompagnée de ses sources.
-- [xSDK](https://github.com/xenosworks/xsdk) et [vulkan4xenon](https://github.com/xenosworks/vulkan4xenon) : licence MIT.
+## Credits
 
-*Driver 2* et ses fichiers appartiennent à leurs ayants droit. Ce projet n'est lié ni à eux, ni à Sony, ni à Microsoft.
+**The game's code**
+
+- [REDRIVER2](https://github.com/OpenDriver2/REDRIVER2) by SoapyMan, Fireboyd78 and its contributors, with early format work by Krishty and someone972: the game itself. This port would not exist without it.
+- [PsyCross](https://github.com/OpenDriver2/PsyCross), from the same team: the PlayStation library layer. It started from Gh0stBlade's emulator code in [TOMB5](https://github.com/TOMB5/TOMB5).
+- [ini](https://github.com/rxi/ini) by rxi, which reads `config.ini`, and Fabian Giesen's [half-float conversions](https://gist.github.com/rygorous/2156668), both included in the projects above.
+
+**The Xbox 360 port**
+
+- [ctr360](https://github.com/dougieprishpreed/ctr360) by dougieprishpreed, a port of Crash Team Racing: the model for this one. Parts of its renderer, sound, movie decoder and crash log are reused here. It is based on [CTR Native](https://github.com/CTR-tools/ctr-native) and [CTR-ModSDK](https://github.com/CTR-tools/CTR-ModSDK) by CTR-tools.
+- [balatro360](https://github.com/dougieprishpreed/balatro360), also by dougieprishpreed: its method for testing on PC.
+- [xSDK](https://github.com/xenosworks/xsdk), [vulkan4xenon](https://github.com/xenosworks/vulkan4xenon) and [glslang-xenon](https://github.com/xenosworks/glslang-xenon) by xenosworks: the development kit, the graphics layer and the shader compiler. xSDK includes code from [libxenon](https://github.com/Free60Project/libxenon) (free60.org) and [Xenia](https://github.com/xenia-project/xenia) (Ben Vanik); glslang is the [Khronos Group's](https://github.com/KhronosGroup/glslang).
+- [GCC](https://gcc.gnu.org/), [Binutils](https://www.gnu.org/software/binutils/) and [Newlib](https://sourceware.org/newlib/): the compiler and C library xSDK builds on.
+
+**Tests and documentation**
+
+- [QEMU](https://www.qemu.org/) and [Mesa](https://www.mesa3d.org/)'s lavapipe, to run and look at the game on PC.
+- [psx-spx](https://psx-spx.consoledev.net/), the PlayStation hardware reference.
+- [Portage_Opti](https://github.com/bfggamepassion/Portage_Opti) by bfggamepassion, a method for making ports, in French.
+- [Driver-2-N64](https://github.com/Sunshinin11/Driver-2-N64) by Sunshinin11, another big-endian port of REDRIVER2, noted as a reference. None of its code is used.
+
+The port was made by Dh0mp5eur with the help of [Claude](https://claude.com/claude-code) (Anthropic).
+
+## License
+
+- REDRIVER2 and PsyCross are under the MIT license: [LICENSE](LICENSE) and `src_rebuild/PsyCross/LICENSE`.
+- `port/` reuses code from ctr360 and is under the **GPL-3.0**: [port/LICENSE](port/LICENSE). `default.xex` is therefore under the GPL-3.0 as a whole: anyone who distributes it must provide its source code too.
+- xSDK and vulkan4xenon are under the MIT license. Their `THIRD_PARTY_NOTICES.md` files give the notices of the code they include.
+
+*Driver 2* and its original files belong to their respective owners. This project is not affiliated with or endorsed by them, Sony or Microsoft, and this repository contains none of the discs' files.
