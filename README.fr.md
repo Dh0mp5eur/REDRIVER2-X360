@@ -4,7 +4,7 @@
 
 Portage natif de **Driver 2** (PlayStation, 2000) sur Xbox 360, à partir de [REDRIVER2](https://github.com/OpenDriver2/REDRIVER2), le code du jeu reconstitué en C. Ce n'est pas un émulateur : le jeu est compilé pour la console, uniquement avec des outils libres, [xSDK](https://github.com/xenosworks/xsdk) et [vulkan4xenon](https://github.com/xenosworks/vulkan4xenon), sans le kit de développement de Microsoft.
 
-**Le jeu n'est pas fourni :** il faut vos propres disques européens (PAL).
+**Le jeu n'est pas fourni :** il faut vos deux disques européens (PAL), en français ou en anglais. Les versions américaine et japonaise ne fonctionnent pas pour l'instant (voir [Améliorations possibles](#améliorations-possibles)).
 
 C'est un portage non officiel, fait par un fan. Le README d'origine de REDRIVER2 est dans [README.REDRIVER2.md](README.REDRIVER2.md).
 
@@ -169,6 +169,15 @@ Le fichier est commun avec REDRIVER2 sur PC : les réglages de fenêtre, de clav
 - **L'écran partagé ralentit un peu.** Les scènes les plus chargées de Chicago descendent à environ 24,5 images par seconde.
 - **Une vidéo ne se lance pas.** Une vidéo absente est passée : vérifiez `DRIVER2/FMV/` sur la console.
 - **Autre chose :** [ouvrez un ticket](https://github.com/Dh0mp5eur/REDRIVER2-X360/issues) en indiquant la ville ou la mission, comment reproduire le problème, et en joignant le fichier `default.log` créé à côté de `default.xex`. Il décrit la dernière partie.
+
+## Améliorations possibles
+
+Rien de ceci n'est commencé ni promis.
+
+- **Version américaine (NTSC).** Le code de REDRIVER2 la gère déjà. Il reste à reconnaître les disques américains, à faire tourner le portage à la cadence de cette version (60 Hz, 30 images par seconde) et à l'essayer avec ces disques.
+- **Disques dans d'autres langues.** Les textes italiens, allemands et espagnols fournis par REDRIVER2 sont déjà présents, mais les disques européens dans ces langues ne sont pas encore reconnus.
+
+Dans les deux cas, il faut quelqu'un qui possède ces disques pour faire les essais. Si c'est votre cas et que vous voulez aider, [ouvrez un ticket](https://github.com/Dh0mp5eur/REDRIVER2-X360/issues). Ne publiez jamais les fichiers des disques.
 
 ## Pour les développeurs
 

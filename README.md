@@ -4,7 +4,7 @@
 
 A native Xbox 360 port of **Driver 2** (PlayStation, 2000), based on [REDRIVER2](https://github.com/OpenDriver2/REDRIVER2), the game's code reverse-engineered back to C. It is not an emulator: the game is compiled for the console, entirely with open tools, [xSDK](https://github.com/xenosworks/xsdk) and [vulkan4xenon](https://github.com/xenosworks/vulkan4xenon), without the Microsoft Xbox 360 SDK.
 
-**The game isn't included:** you need your own European (PAL) discs.
+**The game isn't included:** you need your own two European (PAL) discs, in English or French. The US and Japanese versions don't work for now (see [Possible improvements](#possible-improvements)).
 
 This is an unofficial, fan-made port. REDRIVER2's own README is kept in [README.REDRIVER2.md](README.REDRIVER2.md).
 
@@ -169,6 +169,15 @@ The file is shared with REDRIVER2 on PC, so window, keyboard and disc image sett
 - **Split screen slows down a little.** The busiest scenes of Chicago go down to about 24.5 frames per second.
 - **A movie doesn't play.** A missing movie is skipped: check `DRIVER2/FMV/` on the console.
 - **Anything else:** [open an issue](https://github.com/Dh0mp5eur/REDRIVER2-X360/issues) with the city or mission, how to reproduce the problem, and the `default.log` written beside `default.xex`. It describes the last session.
+
+## Possible improvements
+
+Nothing here is started or promised.
+
+- **US version (NTSC).** REDRIVER2's code already handles it. The port still has to recognise the US discs, run at that version's 60 Hz and 30 frames per second, and be tested with them.
+- **Discs in other languages.** The Italian, German and Spanish texts that come with REDRIVER2 are already here, but the European discs in these languages are not recognised yet.
+
+Both need someone who owns these discs to test them. If you do and want to help, [open an issue](https://github.com/Dh0mp5eur/REDRIVER2-X360/issues). Please never post the discs' files.
 
 ## For developers
 
