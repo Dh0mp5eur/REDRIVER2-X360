@@ -4,7 +4,7 @@
 
 A native Xbox 360 port of **Driver 2** (PlayStation, 2000), based on [REDRIVER2](https://github.com/OpenDriver2/REDRIVER2), the game's code reverse-engineered back to C. It is not an emulator: the game is compiled for the console, entirely with open tools, [xSDK](https://github.com/xenosworks/xsdk) and [vulkan4xenon](https://github.com/xenosworks/vulkan4xenon), without the Microsoft Xbox 360 SDK.
 
-**The game isn't included:** you need your own two European (PAL) discs, in English or French. The US and Japanese versions don't work for now (see [Possible improvements](#possible-improvements)).
+**The game isn't included:** you need your own two discs: European (PAL) in English, French, German, Italian or Spanish, or American (NTSC). The German, Italian, Spanish and American versions are **tested on PC only**. The Japanese version doesn't work.
 
 This is an unofficial, fan-made port. REDRIVER2's own README is kept in [README.REDRIVER2.md](README.REDRIVER2.md).
 
@@ -12,10 +12,10 @@ This is an unofficial, fan-made port. REDRIVER2's own README is kept in [README.
 
 - Story, Take A Ride, mini-games and two-player split screen
 - Movies with subtitles, music, sound effects, voices and controller vibration
-- 1280×720 widescreen picture with texture filtering, at 25 frames per second, the PAL game's own rate
+- 1280×720 widescreen picture with texture filtering, at the game's own rate: 25 frames per second with European discs, 30 with American ones
 - Saves and replays in the same format as REDRIVER2 on PC
 - Game texts in the console's language: English, French, German, Italian or Spanish
-- Menus, voices, movies and mission texts in the language of your discs: English or French
+- Menus, voices, movies and mission texts in the language of your discs
 
 ## Status
 
@@ -27,18 +27,24 @@ This is an unofficial, fan-made port. REDRIVER2's own README is kept in [README.
 | 4:3 output | **Not tested** |
 | Chicago, Havana | Tested |
 | Las Vegas, Rio | Tested |
-| Making the game's files on the console | Tested, English and French discs |
+| English and French discs | Tested, with their preparation on the console |
+| German, Italian and Spanish discs | **Tested on PC only** |
+| American discs (NTSC) | **Tested on PC only**; whether split screen holds 30 frames per second is not known |
 | Whole story | Beginning tested on the console; the first seconds of 21 missions checked on PC |
-| NTSC discs (USA, Japan) | Not supported |
+| Japanese discs, and first editions of the others | Not tried |
 
 Nothing in the program is specific to ABadAvatar, so it should start on RGH and JTAG consoles too. If you try one, please say how it went.
 
 ## What you need
 
 - An Xbox 360 that can run unsigned homebrew, with a dashboard such as Aurora, and about 2.3 GB free on its hard drive
-- Your own dumps of the game's two European discs, in one language, as raw `.bin` images (MODE2/2352):
-  - English: **SLES-02993** and **SLES-12993**
-  - or French: **SLES-02994** and **SLES-12994**
+- Your own dumps of the game's two discs, both of the same version, as raw `.bin` images (MODE2/2352):
+  - European, English: **SLES-02993** and **SLES-12993**
+  - European, French: **SLES-02994** and **SLES-12994**
+  - European, German: **SLES-02995** and **SLES-12995**
+  - European, Italian: **SLES-02996** and **SLES-12996**
+  - European, Spanish: **SLES-02997** and **SLES-12997**
+  - American: **SLUS-01161** and **SLUS-01318**
 - A way to copy files to the console, such as FTP
 
 ## Install
@@ -58,7 +64,7 @@ Driver2/
 
 Then start `default.xex` from your dashboard. At this first start, the console makes the game's files from your two discs, with a progress bar, then the game starts. It took a minute and a half on the test console, and happens only once.
 
-- Both discs must be of the same language, English or French. Italian, German and Spanish discs are not recognised yet.
+- Both discs must be of the same version: not two languages, nor an American disc with a European one.
 - The images can have any name of 42 characters or fewer, the limit of the console's drive, as long as they end in `.bin`. The usual names are longer: rename them, `disc1.bin` and `disc2.bin` for example.
 - **Both `.bin` files are deleted from the console once everything is made**, and only then. Keep your own copies.
 - About 2.3 GB must be free at first; the game then takes about 1 GB.
@@ -168,7 +174,7 @@ The file is shared with REDRIVER2 on PC, so window, keyboard and disc image sett
 
 - **To change the language of the discs,** delete `DRIVER2/` on the console, copy the one from `data/` again and add the two new `.bin` files.
 - **Menus and other texts are in two different languages.** Menus, voices, movies and missions come from your discs; the other texts follow the console's language. Set the console to the language of your discs.
-- **Voices heard in the city have no subtitles in French.** The discs have none. The English ones come from REDRIVER2.
+- **Voices heard in the city only have subtitles in English.** The discs have none. The English ones come from REDRIVER2.
 - **Split screen slows down a little.** The busiest scenes of Chicago go down to about 24.5 frames per second.
 - **A movie doesn't play.** A missing movie is skipped: check `DRIVER2/FMV/` on the console.
 - **Anything else:** [open an issue](https://github.com/Dh0mp5eur/REDRIVER2-X360/issues) with the city or mission, how to reproduce the problem, and the `default.log` written beside `default.xex`. It describes the last session.
@@ -177,13 +183,12 @@ The file is shared with REDRIVER2 on PC, so window, keyboard and disc image sett
 
 Nothing here is started or promised.
 
-- **US version (NTSC).** REDRIVER2's code already handles it. The port still has to recognise the US discs, run at that version's 60 Hz and 30 frames per second, and be tested with them.
-- **Discs in other languages.** The Italian, German and Spanish texts that come with REDRIVER2 are already here, but the European discs in these languages are not recognised yet.
+- **Japanese version.** Its discs would have to be studied first.
 - **Controls closer to an Xbox 360 game.** The layout is still the PlayStation's: you accelerate with A, and the triggers are only on or off. The idea is a layout with the accelerator and brake on the triggers, progressive if the game allows it.
 - **Xbox 360 buttons on screen.** The controller pages of the options show a PlayStation pad, with its symbols and L2 and R2. They would show A, B, X, Y, LT and RT.
-- **Better graphics.** To be studied: what the console can add, such as smoother edges, without losing the 25 frames per second.
+- **Better graphics.** To be studied: what the console can add, such as smoother edges, without losing frames.
 
-The first two need someone who owns these discs to test them. If you do and want to help, [open an issue](https://github.com/Dh0mp5eur/REDRIVER2-X360/issues). Please never post the discs' files.
+The German, Italian, Spanish and American versions need someone to try them on a console. If you own these discs and want to help, [open an issue](https://github.com/Dh0mp5eur/REDRIVER2-X360/issues). Please never post the discs' files.
 
 ## For developers
 
@@ -197,7 +202,7 @@ port/tests/run_tests.sh     # 3D maths, sound, four games, saves
 port/tests/trace_all.sh     # 74 scenarios, about 5 minutes; after run_tests.sh
 port/tests/gpu.sh           # vertices sent to the graphics chip
 port/tests/video.sh         # movies
-port/tests/prepare.sh       # first start, from the four English and French images
+port/tests/prepare.sh       # first start, from the English and French images and any other version's
 port/tests/artwork.py       # deploy.py art, against a made-up console; needs Pillow
 ```
 

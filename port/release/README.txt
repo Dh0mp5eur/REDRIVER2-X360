@@ -4,9 +4,14 @@ Français plus bas.
 
 ENGLISH
 
-The game isn't included. You need your own two European (PAL) discs, as raw .bin images, in one language:
-  English: SLES-02993 and SLES-12993
-  French:  SLES-02994 and SLES-12994
+The game isn't included. You need your own two discs, as raw .bin images, both of the same version:
+  English:  SLES-02993 and SLES-12993
+  French:   SLES-02994 and SLES-12994
+  German:   SLES-02995 and SLES-12995
+  Italian:  SLES-02996 and SLES-12996
+  Spanish:  SLES-02997 and SLES-12997
+  American: SLUS-01161 and SLUS-01318
+The last four are tested on PC only.
 
 1. Copy the Driver2 folder to the console's hard drive. About 2.3 GB must be free.
 2. Copy your two .bin images into it, beside default.xex. Names of more than 42 characters don't fit on the
@@ -21,9 +26,14 @@ A problem? Open an issue on the page above, with the default.log written beside 
 
 FRANÇAIS
 
-Le jeu n'est pas fourni. Il faut vos deux disques européens (PAL), en images brutes .bin, dans une seule langue :
-  français : SLES-02994 et SLES-12994
-  anglais :  SLES-02993 et SLES-12993
+Le jeu n'est pas fourni. Il faut vos deux disques, en images brutes .bin, tous deux de la même version :
+  français :   SLES-02994 et SLES-12994
+  anglais :    SLES-02993 et SLES-12993
+  allemand :   SLES-02995 et SLES-12995
+  italien :    SLES-02996 et SLES-12996
+  espagnol :   SLES-02997 et SLES-12997
+  américain :  SLUS-01161 et SLUS-01318
+Les quatre dernières sont testées sur PC seulement.
 
 1. Copiez le dossier Driver2 sur le disque dur de la console. Il faut environ 2,3 Go libres.
 2. Copiez-y vos deux images .bin, à côté de default.xex. La console refuse les noms de plus de 42 caractères :

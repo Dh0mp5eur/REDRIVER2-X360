@@ -4,7 +4,7 @@
 
 Portage natif de **Driver 2** (PlayStation, 2000) sur Xbox 360, à partir de [REDRIVER2](https://github.com/OpenDriver2/REDRIVER2), le code du jeu reconstitué en C. Ce n'est pas un émulateur : le jeu est compilé pour la console, uniquement avec des outils libres, [xSDK](https://github.com/xenosworks/xsdk) et [vulkan4xenon](https://github.com/xenosworks/vulkan4xenon), sans le kit de développement de Microsoft.
 
-**Le jeu n'est pas fourni :** il faut vos deux disques européens (PAL), en français ou en anglais. Les versions américaine et japonaise ne fonctionnent pas pour l'instant (voir [Améliorations possibles](#améliorations-possibles)).
+**Le jeu n'est pas fourni :** il faut vos deux disques : européens (PAL) en français, anglais, allemand, italien ou espagnol, ou américains (NTSC). Les versions allemande, italienne, espagnole et américaine sont **testées sur PC seulement**. La version japonaise ne fonctionne pas.
 
 C'est un portage non officiel, fait par un fan. Le README d'origine de REDRIVER2 est dans [README.REDRIVER2.md](README.REDRIVER2.md).
 
@@ -12,10 +12,10 @@ C'est un portage non officiel, fait par un fan. Le README d'origine de REDRIVER2
 
 - Histoire, balades, mini-jeux et écran partagé à deux joueurs
 - Vidéos avec sous-titres, musique, bruitages, voix et vibrations de la manette
-- Image 16:9 en 1280×720 avec lissage des textures, à 25 images par seconde, la cadence du jeu PAL
+- Image 16:9 en 1280×720 avec lissage des textures, à la cadence du jeu d'origine : 25 images par seconde avec les disques européens, 30 avec les américains
 - Sauvegardes et replays au même format que REDRIVER2 sur PC
 - Textes du jeu dans la langue de la console : français, anglais, allemand, italien ou espagnol
-- Menus, voix, vidéos et textes des missions dans la langue de vos disques : français ou anglais
+- Menus, voix, vidéos et textes des missions dans la langue de vos disques
 
 ## État des tests
 
@@ -27,18 +27,24 @@ C'est un portage non officiel, fait par un fan. Le README d'origine de REDRIVER2
 | Sortie 4:3 | **Non testé** |
 | Chicago, La Havane | Testé |
 | Las Vegas, Rio | Testé |
-| Préparation des fichiers sur la console | Testé, disques français et anglais |
+| Disques français et anglais | Testé, avec leur préparation sur la console |
+| Disques allemands, italiens et espagnols | **Testé sur PC seulement** |
+| Disques américains (NTSC) | **Testé sur PC seulement** ; on ne sait pas si l'écran partagé tient 30 images par seconde |
 | Histoire complète | Début testé sur la console ; premières secondes de 21 missions vérifiées sur PC |
-| Disques NTSC (États-Unis, Japon) | Non pris en charge |
+| Disques japonais, et premières éditions des autres | Non essayé |
 
 Rien dans le programme n'est propre à ABadAvatar : il devrait donc se lancer aussi sur RGH et JTAG. Si vous l'essayez, dites ce qu'il en est.
 
 ## Ce qu'il faut
 
 - Une Xbox 360 capable de lancer des programmes non signés, avec un dashboard comme Aurora et environ 2,3 Go libres sur son disque dur
-- Vos propres copies des deux disques européens du jeu, dans une seule langue, en images brutes `.bin` (MODE2/2352) :
-  - français : **SLES-02994** et **SLES-12994**
-  - ou anglais : **SLES-02993** et **SLES-12993**
+- Vos propres copies des deux disques du jeu, de la même version, en images brutes `.bin` (MODE2/2352) :
+  - européens, français : **SLES-02994** et **SLES-12994**
+  - européens, anglais : **SLES-02993** et **SLES-12993**
+  - européens, allemand : **SLES-02995** et **SLES-12995**
+  - européens, italien : **SLES-02996** et **SLES-12996**
+  - européens, espagnol : **SLES-02997** et **SLES-12997**
+  - américains : **SLUS-01161** et **SLUS-01318**
 - Un moyen de copier des fichiers sur la console, par exemple le FTP
 
 ## Installer
@@ -58,7 +64,7 @@ Driver2/
 
 Lancez ensuite `default.xex` depuis votre dashboard. À ce premier lancement, la console prépare les fichiers du jeu à partir de vos deux disques, avec une barre de progression, puis le jeu démarre. Cela a pris une minute et demie sur la console de test, et n'arrive qu'une fois.
 
-- Les deux disques doivent être de la même langue, français ou anglais. Les disques italiens, allemands et espagnols ne sont pas encore reconnus.
+- Les deux disques doivent être de la même version : pas deux langues, ni un disque américain avec un européen.
 - Le nom des images est libre, avec 42 caractères au plus, la limite du disque de la console, et `.bin` à la fin. Les noms habituels sont plus longs : renommez-les, par exemple `disc1.bin` et `disc2.bin`.
 - **Les deux fichiers `.bin` sont supprimés de la console quand tout est prêt**, et seulement à ce moment-là. Gardez vos propres copies.
 - Il faut environ 2,3 Go libres au départ ; le jeu occupe ensuite environ 1 Go.
@@ -168,7 +174,7 @@ Le fichier est commun avec REDRIVER2 sur PC : les réglages de fenêtre, de clav
 
 - **Pour changer la langue des disques,** supprimez `DRIVER2/` sur la console, copiez à nouveau celui de `data/` et ajoutez les deux nouveaux `.bin`.
 - **Les menus et les autres textes sont dans deux langues différentes.** Les menus, voix, vidéos et missions viennent de vos disques ; les autres textes suivent la langue de la console. Réglez la console dans la langue de vos disques.
-- **Les voix entendues en ville n'ont pas de sous-titres en français.** Les disques n'en ont pas. Les sous-titres anglais viennent de REDRIVER2.
+- **Les voix entendues en ville n'ont de sous-titres qu'en anglais.** Les disques n'en ont pas. Les sous-titres anglais viennent de REDRIVER2.
 - **L'écran partagé ralentit un peu.** Les scènes les plus chargées de Chicago descendent à environ 24,5 images par seconde.
 - **Une vidéo ne se lance pas.** Une vidéo absente est passée : vérifiez `DRIVER2/FMV/` sur la console.
 - **Autre chose :** [ouvrez un ticket](https://github.com/Dh0mp5eur/REDRIVER2-X360/issues) en indiquant la ville ou la mission, comment reproduire le problème, et en joignant le fichier `default.log` créé à côté de `default.xex`. Il décrit la dernière partie.
@@ -177,13 +183,12 @@ Le fichier est commun avec REDRIVER2 sur PC : les réglages de fenêtre, de clav
 
 Rien de ceci n'est commencé ni promis.
 
-- **Version américaine (NTSC).** Le code de REDRIVER2 la gère déjà. Il reste à reconnaître les disques américains, à faire tourner le portage à la cadence de cette version (60 Hz, 30 images par seconde) et à l'essayer avec ces disques.
-- **Disques dans d'autres langues.** Les textes italiens, allemands et espagnols fournis par REDRIVER2 sont déjà présents, mais les disques européens dans ces langues ne sont pas encore reconnus.
+- **Version japonaise.** Il faudrait d'abord étudier ses disques.
 - **Manette mieux adaptée à la Xbox 360.** La disposition est encore celle de la PlayStation : on accélère avec A, et les gâchettes sont seulement « appuyées » ou « relâchées ». L'idée est une disposition avec l'accélérateur et le frein sur les gâchettes, progressifs si le jeu le permet.
 - **Boutons de la Xbox 360 à l'écran.** Les pages « manette » des options montrent une manette de PlayStation, avec ses symboles et L2 et R2. Elles montreraient A, B, X, Y, LT et RT.
-- **Meilleurs graphismes.** À étudier : ce que la console peut ajouter, par exemple des contours plus lisses, sans perdre les 25 images par seconde.
+- **Meilleurs graphismes.** À étudier : ce que la console peut ajouter, par exemple des contours plus lisses, sans perdre d'images par seconde.
 
-Pour les deux premières, il faut quelqu'un qui possède ces disques pour faire les essais. Si c'est votre cas et que vous voulez aider, [ouvrez un ticket](https://github.com/Dh0mp5eur/REDRIVER2-X360/issues). Ne publiez jamais les fichiers des disques.
+Les versions allemande, italienne, espagnole et américaine restent à essayer sur une console. Si vous possédez ces disques et que vous voulez aider, [ouvrez un ticket](https://github.com/Dh0mp5eur/REDRIVER2-X360/issues). Ne publiez jamais les fichiers des disques.
 
 ## Pour les développeurs
 
@@ -197,7 +202,7 @@ port/tests/run_tests.sh     # calculs 3D, son, quatre parties, sauvegardes
 port/tests/trace_all.sh     # 74 scénarios, environ 5 minutes ; après run_tests.sh
 port/tests/gpu.sh           # sommets envoyés à la puce graphique
 port/tests/video.sh         # vidéos
-port/tests/prepare.sh       # premier lancement, avec les quatre images anglaises et françaises
+port/tests/prepare.sh       # premier lancement, avec les images anglaises, françaises et celles d'autres versions
 port/tests/artwork.py       # deploy.py art, avec une fausse console ; demande Pillow
 ```
 

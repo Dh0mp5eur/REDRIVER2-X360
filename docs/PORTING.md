@@ -32,7 +32,7 @@ For whoever wants to understand, fix or continue the Xbox 360 port. How to build
 | `port/release` | Makes a release's archives |
 | `port/sources.cmake` | Source files and options shared by all these builds |
 
-The build is for the European version: `PAL_VERSION`, 50 Hz, 25 frames per second. The game is C compiled as C++, as in `premake5.lua`, with `-fsigned-char`: PowerPC's `char` is unsigned by default and the game expects the opposite.
+One `default.xex` plays the European version, at 50 Hz and 25 frames per second, and the American one, at 60 and 30: see [PAL and NTSC](#pal-and-ntsc). The game is C compiled as C++, as in `premake5.lua`, with `-fsigned-char`: PowerPC's `char` is unsigned by default and the game expects the opposite.
 
 Parts of `port/` come from [ctr360](https://github.com/dougieprishpreed/ctr360), under the GPL-3.0. Look there first when something new is needed: it solved many of the same problems.
 
@@ -67,7 +67,7 @@ Each script explains itself in its first lines.
 | `port/tests/trace.sh NAME FRAMES [game arguments]` | One scenario |
 | `port/tests/gpu.sh` | What the primitive parser gives the renderer |
 | `port/tests/video.sh` | Every movie |
-| `port/tests/prepare.sh IMAGES` | The first start's work, stopped and resumed, in both languages |
+| `port/tests/prepare.sh IMAGES` | The first start's work for every version whose discs are given, stopped and resumed, and what it refuses |
 | `port/tests/artwork.py` | `deploy.py art`, with a false FTP server |
 | `port/render/shot.sh NAME [game arguments]` | 1280×720 pictures in `build-host/shots/`; run `port/render/lavapipe.sh` once before |
 
@@ -131,7 +131,7 @@ Read xSDK's `docs/PITFALLS.md` before changing the renderer. ctr360 also has an 
 
 **Pad.** The motors stop by themselves 200 ms after the game's last order, as in PsyCross. In the menus, the pause menu and its map, the left stick also works as the D-pad (`MenuStickButtons` in `pad.c`).
 
-**Movies.** The discs' `.STR` files are played as they are: 320×192, 25 pictures per second, one sector in 16 for sound. `str.cpp` decodes, `movie.cpp` plays. The sound is the clock, and late pictures are dropped. Everything runs in the game's thread. If a slow drive makes pictures jump, reading in another thread is the thing to try (`read_more`). The text is shared with the PC version, in `VideoText.cpp`; `VideoPlayer.cpp`, the PC's player, was reduced to match and **has not been compiled since**.
+**Movies.** The discs' `.STR` files are played as they are: 320×192 at 25 pictures per second on the European discs, 320×176 at 30 on the American ones, one sector in 16 for sound. The rate is measured on the first pictures (`Str_Rate`), so it is right for a second language too. `str.cpp` decodes, `movie.cpp` plays. The sound is the clock, and late pictures are dropped. Everything runs in the game's thread. If a slow drive makes pictures jump, reading in another thread is the thing to try (`read_more`). The text is shared with the PC version, in `VideoText.cpp`; `VideoPlayer.cpp`, the PC's player, was reduced to match and **has not been compiled since**.
 
 **Saves.** `Save/` holds `config.dat` and `progress.dat`, and replays are in `Replays/`, both beside `default.xex`.
 
@@ -147,15 +147,44 @@ It can be stopped at any moment:
 
 Discs are recognised by the serial number in their `SYSTEM.CNF`, whatever the file's name. The list is in both programs: `DISCS` in `prepare.py`, `s_serials` in `prepare.cpp`.
 
-**Two languages are at work.** Menus, voices, movies and missions come from the discs. The other texts come from `DRIVER2/LANG` and follow the console's language, or English if the game doesn't have it. The voice subtitles in this repository (`XA/*.SBN`) are REDRIVER2's, in English: they are removed when the discs are French.
+**Two languages are at work.** Menus, voices, movies and missions come from the discs. The other texts come from `DRIVER2/LANG` and follow the console's language, or English if the game doesn't have it. The voice subtitles in this repository (`XA/*.SBN`) are REDRIVER2's, in English: they are removed unless the discs are English or American.
 
-A second language can be added to an installation by hand, with `port/tools/language_pack.py`. It puts only the files that differ in `DRIVER2/FR`, with a list, `FILES.TXT`. `utils/fs.cpp` takes them when the console is in that language.
+A second language can be added to an installation by hand, with `port/tools/language_pack.py`. It puts only the files that differ in `DRIVER2/FR`, `GE`, `IT` or `SP`, with a list, `FILES.TXT`. `utils/fs.cpp` takes them when the console is in that language. Only French was tried on the console. A pack never holds English, nor changes PAL or NTSC: that is the installation's.
+
+### What differs between the discs
+
+All twelve images compared, by content (26 December 2026; every one is a "Rev 1"). Each disc 1 has 178 files, each disc 2 has 174, and files on both discs of a version are the same, `SYSTEM.CNF` aside.
+
+| Version | Discs | Against the English discs |
+| --- | --- | --- |
+| English | SLES-02993, SLES-12993 | |
+| French | SLES-02994, SLES-12994 | Programs, `MCTEXT/FTEXT.LNG`, `SCRS.BIN`, `CARCONT.RAW`, `TANCONT.RAW`, `MISSIONS.BLK`, `VOICES2.BLK`, `XABNK01` to `03`, movies and their subtitles, loading pictures, `SPLASH2.TIM` |
+| German | SLES-02995, SLES-12995 | The same files as French (`GTEXT.LNG`) |
+| Italian | SLES-02996, SLES-12996 | The same (`ITEXT.LNG`) |
+| Spanish | SLES-02997, SLES-12997 | The same (`STEXT.LNG`) |
+| American | SLUS-01161, SLUS-01318 | Programs, `SPLASH1N.TIM` for `SPLASH1P.TIM`, `SCRS.BIN`, `TANCONT.RAW`, `VEGAS.LEV` (two copies), nearly every movie and its subtitles, `XABNK01` to `04` (where one voice alone sounds different) |
+
+Everything else, 127 files, is the same everywhere.
+
+### PAL and NTSC
+
+`REGION_AUTO` (`port/sources.cmake`) replaces the choice REDRIVER2 makes when compiling. `main.c` sets `gPalVersion` at the start: American if `GFX/SPLASH1N.TIM` is there and `SPLASH1P.TIM` isn't, European otherwise, so an installation made with v0.9 needs nothing. In the game, write `PAL_OR_NTSC(pal, ntsc)`, `SCREEN_H`, `video_mode` or `VBLANKS_PER_SECOND` (`system.h`), never in a static initialiser: they are not constants any more. `default.log` says `PAL version` or `NTSC version`.
+
+The programs of the English and American discs were compared instruction by instruction. Beyond what `PAL_VERSION` covered:
+
+- the recaps' lengths, in pictures (`RecapFrameLengthNTSC`);
+- the time a city voice keeps its channel, two thirds (`DoSpeech`);
+- the picture's middle, 120 instead of 128: sun, full-screen map.
+
+Left as REDRIVER2 has them: the 512-line pictures of the menus, whose first and last 16 lines an American PlayStation cut off, and small differences in where the panels are.
+
+The voice `XABNK02.XA[5]` is 5.8 seconds longer on the American discs. REDRIVER2's subtitles had its last three lines, 6.3 seconds late: they are in time now, and `PlayXA` leaves out lines that start after the end of a voice.
 
 No text was translated for this port: they all come from the discs or from REDRIVER2. Please keep it so.
 
 ## 7. Performance
 
-The processor is the limit; the graphics chip was never waited for. `default.log` gives, every 5 seconds, the frames drawn, the longest one, and the time left (`us idle`, out of 40,000 per frame).
+The processor is the limit; the graphics chip was never waited for. `default.log` gives, every 5 seconds, the frames drawn, the longest one, and the time left (`us idle`, out of 40,000 per frame, or 33,333 with American discs).
 
 Split screen in Chicago first ran at 20 to 24 frames per second. Half of the game's time was spent emulating the GTE, the PlayStation's 3D coprocessor. Its main functions were rewritten in the PsyCross fork (`GTE_RotTransPers`, `psx/cop2_access.h`, half floats), with results identical to the bit. A frame of 6,100 triangles went from 46 to about 30 ms.
 
@@ -185,21 +214,24 @@ These were found by the port and are not specific to it. The first three could g
 | `SquareRoot0` read outside its table when a sum of squares went over 31 bits | PsyCross, `a4aa369` |
 | Some car models have polygons with texture set 255, which read outside a table | `cars.c`, `dbba8895` |
 | Voice subtitles ran 15% late in PAL: 17 ms per frame instead of 20 | `xaplay.c`, `a792154f` |
+| Differences of the American version listed in section 6 (recaps, voices, middle of the picture) | `glaunch.c`, `gamesnd.c`, `sky.c`, `overmap.c` |
 
 ## 10. Roadmap
 
 ### Never tested
 
-RGH and JTAG consoles, 4:3 output, USB drives, the whole story, Italian, German and Spanish discs. `deps.sh` has not been run again from nothing since it was written.
+RGH and JTAG consoles, 4:3 output, USB drives, the whole story. German, Italian, Spanish and American discs were only tested on a PC. First editions ("Rev 0"), which may have the same serial numbers, and the Japanese version have not been seen. `deps.sh` has not been run again from nothing since it was written.
 
 ### Known bugs
 
 **Automatic cameras of a replay watched right after playing.** The cause is known. `InitPadRecording` (`replays.c`) sets `PlayerWayRecordPtr` when a recording begins, but not in its `else` branch, when the replay is watched. The pointer is then still after the last waypoint, and `director.c` reads past them. In a replay saved on the console, the entries after the last waypoint held `0x7fff`, the mark `director.c` leaves on the waypoints it used. To do: put the pointer back to the first waypoint in that branch, then compare both PC versions and try it on the console. Loading a replay from a file does set the pointer; whether watching it a second time in a row is affected has not been checked.
 
+### To check on the console
+
+**American version**: 33 ms per frame instead of 40. A frame of 6,100 triangles took about 30 ms (section 7), so split screen in Chicago will probably not hold 30 frames per second; like the PlayStation's, the game then runs slower.
+
 ### Possible improvements
 
-- **US version (NTSC).** `PAL_VERSION` changes only five files of the game: `xaplay.c`, `system.h`, `sound.c`, `main.c` and `system.c`. To do: recognise the discs in both programs of section 6; choose the version, ideally in a single `default.xex`; check that their data converts well; hold 30 frames per second, where split screen barely holds 25.
-- **Italian, German and Spanish discs.** Add their serial numbers to the two lists of section 6, and test. Their texts are already in `DRIVER2/LANG`.
 - **Controls closer to an Xbox 360 game.** `system_xenon.cpp` turns the pad into a PlayStation one, following `[controls_game]` in `config.ini`: past half their travel (`PRESSED`), the triggers are buttons. A layout with the accelerator and brake on the triggers can start from there, but looking left and right (LT and RT today) needs another place. Progressive pedals mean changing the game, whose pedals are buttons, and replays, which record the pad: old ones must still play the same.
 - **Xbox 360 buttons on screen.** The PlayStation's pad is drawn in two pictures from the discs, `DATA/CARCONT.RAW` and `TANCONT.RAW` (640×512, 16 colours), shown by `ControllerScreen` in `FEmain.c`. Their labels are part of the picture, in the discs' language, so changed pictures can't be in the repository, and redrawing the page would mean writing its texts in every language. A way out: keep the picture and cover only the symbols, `L2`, `R2` and `SELECT` once it is loaded, with glyphs drawn for the port. A, B, X and Y are where the cross, circle, square and triangle were, so the labels stay right, as long as the layout doesn't change: decide on the item above first. `EN_GAME.LTXT` and the other languages also say "Insert Controller in Port 1". Other places have not been searched.
 - **Better graphics**, to be studied. The renderer already has perspective-correct textures, a depth buffer and bilinear filtering, and draws one sample per pixel. The processor is the limit, not the graphics chip (section 7), so look first at what costs the processor nothing, such as antialiasing. Measure split screen in Chicago before and after.
