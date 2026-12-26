@@ -39,35 +39,19 @@ Rien dans le programme n'est propre à ABadAvatar : il devrait donc se lancer au
 - Vos propres copies des deux disques européens du jeu, dans une seule langue, en images brutes `.bin` (MODE2/2352) :
   - français : **SLES-02994** et **SLES-12994**
   - ou anglais : **SLES-02993** et **SLES-12993**
-- Un PC sous Linux, ou Windows avec WSL, et environ 5 Go libres pour les fichiers du jeu, plus plusieurs Go pour les compilateurs. Tout a été fait sur Debian 13.
 - Un moyen de copier des fichiers sur la console, par exemple le FTP
-
-Il n'y a pas encore de version prête à télécharger : pour l'instant, il faut compiler `default.xex` soi-même.
-
-## Compiler
-
-Après `cd REDRIVER2-X360`, toutes les commandes de cette page se lancent depuis ce dossier. Deux dossiers sont créés **à côté** de lui : `../deps` pour les compilateurs et `../game` pour les fichiers du jeu.
-
-```bash
-sudo apt install build-essential bison flex texinfo libgmp-dev libmpfr-dev libmpc-dev \
-  curl xz-utils patch python3 cmake ninja-build git
-git clone --recursive https://github.com/Dh0mp5eur/REDRIVER2-X360.git
-cd REDRIVER2-X360
-port/xbox360/deps.sh
-port/xbox360/build.sh
-```
-
-`deps.sh` télécharge et construit les compilateurs. Il ne se lance qu'une fois, et a pris environ 40 minutes sur un vieux PC à 4 cœurs. `build.sh` crée ensuite `build-xbox360/default.xex`.
 
 ## Installer
 
-Sur la console, créez un dossier avec :
+1. Téléchargez `REDRIVER2-X360-<version>.zip` sur la page [Releases](https://github.com/Dh0mp5eur/REDRIVER2-X360/releases) et décompressez-le.
+2. Copiez son dossier `Driver2` sur le disque dur de la console.
+3. Copiez-y vos deux images `.bin`, à côté de `default.xex` :
 
 ```text
 Driver2/
-  default.xex      de build-xbox360/
-  config.ini       de data/
-  DRIVER2/         de data/
+  default.xex
+  config.ini
+  DRIVER2/
   disc1.bin        votre premier disque
   disc2.bin        votre deuxième disque
 ```
@@ -82,6 +66,25 @@ Lancez ensuite `default.xex` depuis votre dashboard. À ce premier lancement, la
 - S'il manque un disque, si un fichier ne convient pas ou si la place manque, l'écran l'explique et rien n'est perdu.
 
 Le disque dur interne est testé ; une clé USB ne l'est pas.
+
+## Compiler soi-même
+
+Il faut un PC sous Linux, ou Windows avec WSL, et plusieurs Go libres pour les compilateurs. Tout a été fait sur Debian 13.
+
+Après `cd REDRIVER2-X360`, toutes les commandes de cette page se lancent depuis ce dossier. Deux dossiers sont créés **à côté** de lui : `../deps` pour les compilateurs et `../game` pour les fichiers du jeu.
+
+```bash
+sudo apt install build-essential bison flex texinfo libgmp-dev libmpfr-dev libmpc-dev \
+  curl xz-utils patch python3 cmake ninja-build git
+git clone --recursive https://github.com/Dh0mp5eur/REDRIVER2-X360.git
+cd REDRIVER2-X360
+port/xbox360/deps.sh
+port/xbox360/build.sh
+```
+
+`deps.sh` télécharge et construit les compilateurs. Il ne se lance qu'une fois, et a pris environ 40 minutes sur un vieux PC à 4 cœurs. `build.sh` crée ensuite `build-xbox360/default.xex`.
+
+Installez ensuite comme ci-dessus : `default.xex` vient de `build-xbox360/`, `config.ini` et `DRIVER2/` de `data/`. Les scripts ci-dessous peuvent le faire pour vous.
 
 ### Tout envoyer par FTP
 
@@ -145,7 +148,7 @@ Dans les menus, A valide. Un bouton quelconque passe les vidéos.
 
 - `Save/` et `Replays/` sont créés à côté de `default.xex`. Faites-en des copies, et gardez-les lors d'une mise à jour.
 - Les réglages ne sont gardés que si vous choisissez de les enregistrer dans le menu.
-- Pour mettre à jour, remplacez `default.xex` et les fichiers de `DRIVER2/` qui ont changé. Les disques ne servent plus. `deploy.py` ne touche pas aux sauvegardes, mais remplace un `config.ini` modifié sur la console par celui du PC.
+- Pour mettre à jour, remplacez seulement `default.xex`, sauf si la page de la version dit autre chose. Les disques ne servent plus. `deploy.py` ne touche pas aux sauvegardes, mais remplace un `config.ini` modifié sur la console par celui du PC.
 
 ## Réglages
 
