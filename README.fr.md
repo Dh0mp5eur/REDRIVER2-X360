@@ -27,6 +27,7 @@ C'est un portage non officiel, fait par un fan. Le README d'origine de REDRIVER2
 | Sortie 4:3 | **Non testé** |
 | Chicago, La Havane | Testé |
 | Las Vegas, Rio | Testé |
+| Préparation des fichiers sur la console | Vérifiée sur PC ; **pas encore testée sur la console** |
 | Histoire complète | Début testé sur la console ; premières secondes de 21 missions vérifiées sur PC |
 | Disques NTSC (États-Unis, Japon) | Non pris en charge |
 
@@ -34,7 +35,7 @@ Rien dans le programme n'est propre à ABadAvatar : il devrait donc se lancer au
 
 ## Ce qu'il faut
 
-- Une Xbox 360 capable de lancer des programmes non signés, avec un dashboard comme Aurora et environ 2 Go libres sur son disque dur
+- Une Xbox 360 capable de lancer des programmes non signés, avec un dashboard comme Aurora et environ 2,3 Go libres sur son disque dur
 - Vos propres copies des deux disques européens du jeu, dans une seule langue, en images brutes `.bin` (MODE2/2352) :
   - français : **SLES-02994** et **SLES-12994**
   - ou anglais : **SLES-02993** et **SLES-12993**
@@ -58,41 +59,53 @@ port/xbox360/build.sh
 
 `deps.sh` télécharge et construit les compilateurs. Il ne se lance qu'une fois, et a pris environ 40 minutes sur un vieux PC à 4 cœurs. `build.sh` crée ensuite `build-xbox360/default.xex`.
 
-## Préparer les fichiers du jeu
+## Installer
 
-Une seule commande prend les images de vos deux disques, dans n'importe quel ordre, et prépare tout ce qu'il faut au jeu dans `../game/run`. Vos images sont seulement lues. Comptez environ une minute et 1,5 Go libre.
+Sur la console, créez un dossier avec :
+
+```text
+Driver2/
+  default.xex      de build-xbox360/
+  config.ini       de data/
+  DRIVER2/         de data/
+  disc1.bin        votre premier disque
+  disc2.bin        votre deuxième disque
+```
+
+Lancez ensuite `default.xex` depuis votre dashboard. À ce premier lancement, la console prépare les fichiers du jeu à partir de vos deux disques, avec une barre de progression, puis le jeu démarre. Cela prend quelques minutes, une seule fois.
+
+- Les deux disques doivent être de la même langue, français ou anglais. Les disques italiens, allemands et espagnols ne sont pas encore reconnus.
+- Le nom des images est libre, avec 42 caractères au plus, la limite du disque de la console, et `.bin` à la fin. Les noms habituels sont plus longs : renommez-les, par exemple `disc1.bin` et `disc2.bin`.
+- **Les deux fichiers `.bin` sont supprimés de la console quand tout est prêt**, et seulement à ce moment-là. Gardez vos propres copies.
+- Il faut environ 2,3 Go libres au départ ; le jeu occupe ensuite environ 1 Go.
+- Si la console s'éteint en cours de route, relancez le jeu : le travail reprend où il en était.
+- S'il manque un disque, si un fichier ne convient pas ou si la place manque, l'écran l'explique et rien n'est perdu.
+
+Le disque dur interne est testé ; une clé USB ne l'est pas.
+
+### Tout envoyer par FTP
+
+Un script vérifie vos deux images, puis les envoie avec `default.xex` et les autres fichiers. Elles deviennent `disc1.bin` et `disc2.bin` sur la console, et ne changent pas sur le PC :
+
+```bash
+XBOX_HOST=<adresse> XBOX_USER=<nom> XBOX_PASS=<mot de passe> XBOX_DIR=<dossier sur la console> \
+  port/xbox360/deploy.py new discs /chemin/vers/disque1.bin /chemin/vers/disque2.bin
+```
+
+`new` crée le dossier. Si la copie est coupée, relancez la même commande : elle n'envoie que ce qui manque.
+
+### Ou préparer les fichiers sur un PC
+
+Le PC peut faire le même travail, par exemple si la place manque sur la console. Cette commande prépare tout dans `../game/run`, en une minute environ, et demande 1,5 Go libre. Vos images sont seulement lues.
 
 <!-- prepare -->
 ```bash
 python3 -I port/tools/prepare.py /chemin/vers/disque1.bin /chemin/vers/disque2.bin
 ```
 
-Sous Windows, double-cliquez sur `port\tools\prepare.bat` et choisissez vos deux disques l'un après l'autre, ou déposez les deux fichiers dessus. Il faut [Python 3](https://www.python.org/downloads/).
+Sous Windows, double-cliquez sur `port\tools\prepare.bat` et choisissez vos deux disques l'un après l'autre, ou déposez les deux fichiers dessus. Il faut [Python 3](https://www.python.org/downloads/). Pour refaire les fichiers, supprimez ou renommez d'abord `../game/run/DRIVER2`.
 
-- Les deux disques doivent être de la même langue.
-- Pour refaire les fichiers, supprimez ou renommez d'abord `../game/run/DRIVER2`.
-- Les disques italiens, allemands et espagnols ne sont pas encore reconnus.
-
-## Installer
-
-Copiez `build-xbox360/default.xex` et tout le contenu de `../game/run` dans un même dossier de la console :
-
-```text
-Driver2/
-  default.xex
-  config.ini
-  DRIVER2/
-```
-
-Lancez ensuite `default.xex` depuis votre dashboard. Le disque dur interne est testé ; une clé USB ne l'est pas.
-
-Un script peut faire la copie par FTP. Il n'envoie que les fichiers qui manquent ou dont la taille a changé :
-
-```bash
-XBOX_HOST=<adresse> XBOX_USER=<nom> XBOX_PASS=<mot de passe> XBOX_DIR=<dossier sur la console> port/xbox360/deploy.py new
-```
-
-`new` crée le dossier ; ne le mettez plus les fois suivantes.
+Copiez ensuite `default.xex` et tout le contenu de `../game/run` dans un même dossier de la console, sans les `.bin`. `deploy.py new`, sans `discs`, le fait par FTP ; ne mettez plus `new` les fois suivantes.
 
 ## Commandes
 
@@ -115,7 +128,7 @@ Dans les menus, A valide. Un bouton quelconque passe les vidéos.
 
 - `Save/` et `Replays/` sont créés à côté de `default.xex`. Faites-en des copies, et gardez-les lors d'une mise à jour.
 - Les réglages ne sont gardés que si vous choisissez de les enregistrer dans le menu.
-- Pour mettre à jour, remplacez `default.xex` et les fichiers de `DRIVER2/` qui ont changé. `deploy.py` ne touche pas aux sauvegardes, mais remplace un `config.ini` modifié sur la console par celui du PC.
+- Pour mettre à jour, remplacez `default.xex` et les fichiers de `DRIVER2/` qui ont changé. Les disques ne servent plus. `deploy.py` ne touche pas aux sauvegardes, mais remplace un `config.ini` modifié sur la console par celui du PC.
 
 ## Réglages
 
@@ -133,6 +146,7 @@ Le fichier est commun avec REDRIVER2 sur PC : les réglages de fenêtre, de clav
 
 ## En cas de problème
 
+- **Pour changer la langue des disques,** supprimez `DRIVER2/` sur la console, copiez à nouveau celui de `data/` et ajoutez les deux nouveaux `.bin`.
 - **Les menus et les autres textes sont dans deux langues différentes.** Les menus, voix, vidéos et missions viennent de vos disques ; les autres textes suivent la langue de la console. Réglez la console dans la langue de vos disques.
 - **Les voix entendues en ville n'ont pas de sous-titres en français.** Les disques n'en ont pas. Les sous-titres anglais viennent de REDRIVER2.
 - **L'écran partagé ralentit un peu.** Les scènes les plus chargées de Chicago descendent à environ 24,5 images par seconde.
@@ -151,6 +165,7 @@ port/tests/run_tests.sh     # calculs 3D, son, quatre parties, sauvegardes
 port/tests/trace_all.sh     # 74 scénarios, environ 5 minutes ; après run_tests.sh
 port/tests/gpu.sh           # sommets envoyés à la puce graphique
 port/tests/video.sh         # vidéos
+port/tests/prepare.sh       # premier lancement, avec les quatre images anglaises et françaises
 ```
 
 Après un plantage sur la console, `port/xbox360/where.sh default.log` donne les lignes de code en cause. Il faut la compilation qui a planté.
@@ -165,7 +180,7 @@ Après un plantage sur la console, `port/xbox360/where.sh default.log` donne les
 
 **Le portage Xbox 360**
 
-- [ctr360](https://github.com/dougieprishpreed/ctr360) de dougieprishpreed, portage de Crash Team Racing : le modèle de celui-ci. Des parties de son rendu, de son moteur sonore, de son décodeur vidéo et de son journal de plantage sont reprises ici. Il s'appuie sur [CTR Native](https://github.com/CTR-tools/ctr-native) et [CTR-ModSDK](https://github.com/CTR-tools/CTR-ModSDK) de CTR-tools.
+- [ctr360](https://github.com/dougieprishpreed/ctr360) de dougieprishpreed, portage de Crash Team Racing : le modèle de celui-ci. Des parties de son rendu, de son moteur sonore, de son décodeur vidéo, de son journal de plantage et de son écran de premier lancement sont reprises ici. Il s'appuie sur [CTR Native](https://github.com/CTR-tools/ctr-native) et [CTR-ModSDK](https://github.com/CTR-tools/CTR-ModSDK) de CTR-tools.
 - [balatro360](https://github.com/dougieprishpreed/balatro360), aussi de dougieprishpreed : sa méthode de test sur PC.
 - [xSDK](https://github.com/xenosworks/xsdk), [vulkan4xenon](https://github.com/xenosworks/vulkan4xenon) et [glslang-xenon](https://github.com/xenosworks/glslang-xenon) de xenosworks : le kit de développement, la couche graphique et le compilateur de shaders. xSDK contient du code de [libxenon](https://github.com/Free60Project/libxenon) (free60.org) et de [Xenia](https://github.com/xenia-project/xenia) (Ben Vanik) ; glslang est celui du [Khronos Group](https://github.com/KhronosGroup/glslang).
 - [GCC](https://gcc.gnu.org/), [Binutils](https://www.gnu.org/software/binutils/) et [Newlib](https://sourceware.org/newlib/) : le compilateur et la bibliothèque C sur lesquels repose xSDK.

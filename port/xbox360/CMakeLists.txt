@@ -7,7 +7,8 @@ list(APPEND SOURCES ${PSY}/src/gpu/PsyX_GPU.cpp)
 set_source_files_properties(${SOURCES} PROPERTIES LANGUAGE CXX)
 
 # The .xex and its log take the target's name: default.xex, default.log.
-add_executable(default ${SOURCES} ${PORT_SOURCES} system_xenon.cpp
+add_executable(default ${SOURCES} ${PORT_SOURCES} system_xenon.cpp prepare_xenon.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/../prepare/prepare.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/../render/render_vk.cpp ${SHADER_DIR}/psx_shaders.c)
 target_include_directories(default PRIVATE ${GAME_INCLUDES} ${SHADER_DIR} ${VULKAN}/include
   ${VULKAN}/third_party/vulkan-headers/include)

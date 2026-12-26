@@ -104,7 +104,7 @@ static int32_t fault_handler(uint32_t first, uint32_t, uint32_t, uint32_t)
 	return 0;
 }
 
-static void install_fault_handler()
+void Xenon_InstallFaultHandler()
 {
 	HANDLE kernel = 0;
 	void* set = 0;
@@ -234,7 +234,6 @@ extern "C" {
 
 void PsyX_Initialise(char*, int, int, int)
 {
-	install_fault_handler();
 	xsdk_log_write("redriver2-360, built " __DATE__ " " __TIME__ ", console language %u", (unsigned)xsdk_system_language());
 	Render_Init();
 	HANDLE thread;

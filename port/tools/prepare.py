@@ -71,9 +71,15 @@ def identify(image):
                 out += f.read(2048)
             return out
 
-        if f.read(len(SYNC)) != SYNC or image.stat().st_size % SECTOR:
+        if f.read(len(SYNC)) != SYNC:
             raise Failure("%s: not a raw image with 2352-byte sectors (.bin). .iso files cannot be used." % image.name)
-        root = data(16)[156:190]
+        volume = data(16)
+        if volume[1:6] == b"CD001" and int.from_bytes(volume[80:84], "little") * SECTOR > image.stat().st_size:
+            raise Failure("%s is incomplete: %d MB instead of %d." % (
+                image.name, image.stat().st_size >> 20, int.from_bytes(volume[80:84], "little") * SECTOR >> 20))
+        if image.stat().st_size % SECTOR:
+            raise Failure("%s: not a raw image with 2352-byte sectors (.bin)." % image.name)
+        root = volume[156:190]
         boot = b""
         if len(root) == 34:
             lba, size = int.from_bytes(root[2:6], "little"), int.from_bytes(root[10:14], "little")

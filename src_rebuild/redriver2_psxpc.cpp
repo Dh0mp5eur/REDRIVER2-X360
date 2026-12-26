@@ -473,11 +473,16 @@ void SwitchMappings(int menu)
 
 #ifdef __XSDK__
 extern "C" int Xenon_GameLanguage();	// port/xbox360/system_xenon.cpp
+extern "C" void Xenon_PrepareFiles();	// port/xbox360/prepare_xenon.cpp
 #endif
 
 int main(int argc, char** argv)
 {
 	ini_t* config;
+
+#ifdef __XSDK__
+	Xenon_PrepareFiles();	// at the first start, from the player's discs
+#endif
 
 #if USE_CRT_MALLOC
 	_overlay_buffer = (char*)malloc(0x50000);			// 0x1C0000

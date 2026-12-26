@@ -65,3 +65,13 @@ add_executable(str-test ${CMAKE_CURRENT_SOURCE_DIR}/../tests/str_test.cpp ${CMAK
 target_include_directories(str-test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/..)
 target_compile_options(str-test PRIVATE -O2 -fno-pie -fsigned-char)
 target_link_options(str-test PRIVATE -static -no-pie)
+
+# First start's preparation of the game's files, run on both by port/tests/prepare.sh.
+# prepare-test-full doesn't look at the free space first.
+foreach(t prepare-test prepare-test-full)
+  add_executable(${t} ${CMAKE_CURRENT_SOURCE_DIR}/../tests/prepare_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/../prepare/prepare.cpp)
+  target_compile_definitions(${t} PRIVATE _FILE_OFFSET_BITS=64)
+  target_compile_options(${t} PRIVATE -std=gnu++11 -O2 -Wall -Wextra -fno-pie -fsigned-char)
+  target_link_options(${t} PRIVATE -static -no-pie)
+endforeach()
+target_compile_definitions(prepare-test-full PRIVATE PREPARE_NO_CHECK=1)

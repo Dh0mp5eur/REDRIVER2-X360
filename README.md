@@ -27,6 +27,7 @@ This is an unofficial, fan-made port. REDRIVER2's own README is kept in [README.
 | 4:3 output | **Not tested** |
 | Chicago, Havana | Tested |
 | Las Vegas, Rio | Tested |
+| Making the files on the console | Checked on PC; **not tested on the console yet** |
 | Whole story | Beginning tested on the console; the first seconds of 21 missions checked on PC |
 | NTSC discs (USA, Japan) | Not supported |
 
@@ -34,7 +35,7 @@ Nothing in the program is specific to ABadAvatar, so it should start on RGH and 
 
 ## What you need
 
-- An Xbox 360 that can run unsigned homebrew, with a dashboard such as Aurora, and about 2 GB free on its hard drive
+- An Xbox 360 that can run unsigned homebrew, with a dashboard such as Aurora, and about 2.3 GB free on its hard drive
 - Your own dumps of the game's two European discs, in one language, as raw `.bin` images (MODE2/2352):
   - English: **SLES-02993** and **SLES-12993**
   - or French: **SLES-02994** and **SLES-12994**
@@ -58,41 +59,53 @@ port/xbox360/build.sh
 
 `deps.sh` downloads and builds the compilers. It only has to run once, and took about 40 minutes on an old 4-core PC. `build.sh` then writes `build-xbox360/default.xex`.
 
-## Prepare the game's files
+## Install
 
-One command takes the images of your two discs, in any order, and makes everything the game needs in `../game/run`. Your images are only read. It takes about a minute and 1.5 GB of free space.
+On the console, make a folder with:
+
+```text
+Driver2/
+  default.xex      from build-xbox360/
+  config.ini       from data/
+  DRIVER2/         from data/
+  disc1.bin        your first disc
+  disc2.bin        your second disc
+```
+
+Then start `default.xex` from your dashboard. At this first start, the console makes the game's files from your two discs, with a progress bar, then the game starts. It takes a few minutes, only once.
+
+- Both discs must be of the same language, English or French. Italian, German and Spanish discs are not recognised yet.
+- The images can have any name of 42 characters or fewer, the limit of the console's drive, as long as they end in `.bin`. The usual names are longer: rename them, `disc1.bin` and `disc2.bin` for example.
+- **Both `.bin` files are deleted from the console once everything is made**, and only then. Keep your own copies.
+- About 2.3 GB must be free at first; the game then takes about 1 GB.
+- If the console goes off on the way, start the game again: the work goes on where it was.
+- If a disc is missing, is not the right one, or if space is lacking, the screen says so and nothing is lost.
+
+The internal hard drive is tested; a USB drive isn't.
+
+### Send everything over FTP
+
+A script checks your two images, then sends them with `default.xex` and the other files. They become `disc1.bin` and `disc2.bin` on the console, and stay as they are on the PC:
+
+```bash
+XBOX_HOST=<address> XBOX_USER=<name> XBOX_PASS=<password> XBOX_DIR=<folder on the console> \
+  port/xbox360/deploy.py new discs /path/to/disc1.bin /path/to/disc2.bin
+```
+
+`new` creates the folder. If the copy is cut off, run the same command again: it only sends what is missing.
+
+### Or prepare the files on a PC
+
+The PC can do the same work, for example if the console lacks space. This command makes everything in `../game/run`, in about a minute, and needs 1.5 GB of free space. Your images are only read.
 
 <!-- prepare -->
 ```bash
 python3 -I port/tools/prepare.py /path/to/disc1.bin /path/to/disc2.bin
 ```
 
-On Windows, double-click `port\tools\prepare.bat` and choose your two discs one after the other, or drop both files onto it. It needs [Python 3](https://www.python.org/downloads/).
+On Windows, double-click `port\tools\prepare.bat` and choose your two discs one after the other, or drop both files onto it. It needs [Python 3](https://www.python.org/downloads/). To make the files again, first delete or rename `../game/run/DRIVER2`.
 
-- Both discs must be of the same language.
-- To make the files again, first delete or rename `../game/run/DRIVER2`.
-- Italian, German and Spanish discs are not recognised yet.
-
-## Install
-
-Copy `build-xbox360/default.xex` and everything in `../game/run` to one folder on the console:
-
-```text
-Driver2/
-  default.xex
-  config.ini
-  DRIVER2/
-```
-
-Then start `default.xex` from your dashboard. The internal hard drive is tested; a USB drive isn't.
-
-A script can do the copy over FTP. It only sends files that are missing or whose size changed:
-
-```bash
-XBOX_HOST=<address> XBOX_USER=<name> XBOX_PASS=<password> XBOX_DIR=<folder on the console> port/xbox360/deploy.py new
-```
-
-`new` creates the folder; leave it out the next times.
+Then copy `default.xex` and everything in `../game/run` to one folder on the console, without the `.bin` files. `deploy.py new`, without `discs`, does it over FTP; leave `new` out the next times.
 
 ## Controls
 
@@ -115,7 +128,7 @@ In the menus, A confirms. Any button skips a movie.
 
 - `Save/` and `Replays/` are created beside `default.xex`. Back them up, and keep them when you update.
 - Settings are only kept if you choose to save them in the menu.
-- To update, replace `default.xex` and the `DRIVER2/` files that changed. `deploy.py` leaves your saves alone, but replaces a `config.ini` you changed on the console with the PC's.
+- To update, replace `default.xex` and the `DRIVER2/` files that changed. Your discs are not needed again. `deploy.py` leaves your saves alone, but replaces a `config.ini` you changed on the console with the PC's.
 
 ## Settings
 
@@ -133,6 +146,7 @@ The file is shared with REDRIVER2 on PC, so window, keyboard and disc image sett
 
 ## Troubleshooting
 
+- **To change the language of the discs,** delete `DRIVER2/` on the console, copy the one from `data/` again and add the two new `.bin` files.
 - **Menus and other texts are in two different languages.** Menus, voices, movies and missions come from your discs; the other texts follow the console's language. Set the console to the language of your discs.
 - **Voices heard in the city have no subtitles in French.** The discs have none. The English ones come from REDRIVER2.
 - **Split screen slows down a little.** The busiest scenes of Chicago go down to about 24.5 frames per second.
@@ -151,6 +165,7 @@ port/tests/run_tests.sh     # 3D maths, sound, four games, saves
 port/tests/trace_all.sh     # 74 scenarios, about 5 minutes; after run_tests.sh
 port/tests/gpu.sh           # vertices sent to the graphics chip
 port/tests/video.sh         # movies
+port/tests/prepare.sh       # first start, from the four English and French images
 ```
 
 After a crash on the console, `port/xbox360/where.sh default.log` gives the lines of code involved. It needs the build that crashed.
@@ -165,7 +180,7 @@ After a crash on the console, `port/xbox360/where.sh default.log` gives the line
 
 **The Xbox 360 port**
 
-- [ctr360](https://github.com/dougieprishpreed/ctr360) by dougieprishpreed, a port of Crash Team Racing: the model for this one. Parts of its renderer, sound, movie decoder and crash log are reused here. It is based on [CTR Native](https://github.com/CTR-tools/ctr-native) and [CTR-ModSDK](https://github.com/CTR-tools/CTR-ModSDK) by CTR-tools.
+- [ctr360](https://github.com/dougieprishpreed/ctr360) by dougieprishpreed, a port of Crash Team Racing: the model for this one. Parts of its renderer, sound, movie decoder, crash log and first-start screen are reused here. It is based on [CTR Native](https://github.com/CTR-tools/ctr-native) and [CTR-ModSDK](https://github.com/CTR-tools/CTR-ModSDK) by CTR-tools.
 - [balatro360](https://github.com/dougieprishpreed/balatro360), also by dougieprishpreed: its method for testing on PC.
 - [xSDK](https://github.com/xenosworks/xsdk), [vulkan4xenon](https://github.com/xenosworks/vulkan4xenon) and [glslang-xenon](https://github.com/xenosworks/glslang-xenon) by xenosworks: the development kit, the graphics layer and the shader compiler. xSDK includes code from [libxenon](https://github.com/Free60Project/libxenon) (free60.org) and [Xenia](https://github.com/xenia-project/xenia) (Ben Vanik); glslang is the [Khronos Group's](https://github.com/KhronosGroup/glslang).
 - [GCC](https://gcc.gnu.org/), [Binutils](https://www.gnu.org/software/binutils/) and [Newlib](https://sourceware.org/newlib/): the compiler and C library xSDK builds on.
