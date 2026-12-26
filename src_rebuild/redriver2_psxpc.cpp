@@ -15,6 +15,7 @@
 #include "C/mission.h"
 #include "C/cutscene.h"
 #include "C/glaunch.h"
+#include "C/loadsave.h"
 #include "C/loadview.h"
 #include "C/overlay.h"
 #include "C/players.h"
@@ -606,22 +607,8 @@ int main(int argc, char** argv)
 		}
 
 #if defined(DEBUG_OPTIONS)
-		int unlockAll = 0;
-		ini_sget(config, "game", "unlockAll", "%d", &unlockAll);
-
-		if (unlockAll)
-		{
-			gFurthestMission = 40;
-			AvailableCheats.cheat5 = 1;
-			AvailableCheats.cheat6 = 1;
-			AvailableCheats.cheat7 = 1;
-			AvailableCheats.cheat8 = 1;
-			AvailableCheats.cheat2 = 1;
-			AvailableCheats.cheat11 = 1;
-			AvailableCheats.cheat1 = 1;
-			AvailableCheats.cheat3 = 1;
-			AvailableCheats.cheat4 = 1;
-		}
+		ini_sget(config, "game", "unlockAll", "%d", &gUnlockAll);
+		ApplyUnlockAll();
 #endif
 	}
 #ifndef _DEBUG

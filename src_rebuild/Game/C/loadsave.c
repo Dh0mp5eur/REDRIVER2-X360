@@ -486,6 +486,27 @@ int SaveConfigData(char* buffer)
 	return sizeof(CONFIG_SAVE_HEADER);
 }
 
+int gUnlockAll = 0;	// config.ini [game] unlockAll
+
+// [A] the saved progress must not undo unlockAll
+void ApplyUnlockAll()
+{
+	if (!gUnlockAll)
+		return;
+
+	gFurthestMission = 40;
+
+	AvailableCheats.cheat1 = 1;
+	AvailableCheats.cheat2 = 1;
+	AvailableCheats.cheat3 = 1;
+	AvailableCheats.cheat4 = 1;
+	AvailableCheats.cheat5 = 1;
+	AvailableCheats.cheat6 = 1;
+	AvailableCheats.cheat7 = 1;
+	AvailableCheats.cheat8 = 1;
+	AvailableCheats.cheat11 = 1;
+}
+
 // [D] [T]
 int LoadConfigData(char* buffer)
 {
@@ -515,6 +536,8 @@ int LoadConfigData(char* buffer)
 	Pads[1].mappings = header->PadMapping[1];
 
 	ScoreTables = header->ScoreTables;
+
+	ApplyUnlockAll();
 
 	return 1;
 }
