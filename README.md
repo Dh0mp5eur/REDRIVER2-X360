@@ -26,7 +26,7 @@ This is an unofficial, fan-made port. REDRIVER2's own README is kept in [README.
 | Widescreen (16:9) output | Tested, on a 1080p TV |
 | 4:3 output | **Not tested** |
 | Chicago, Havana | Tested |
-| Las Vegas, Rio | Tested on PC, **not on the console** |
+| Las Vegas, Rio | Tested |
 | Whole story | Beginning tested on the console; the first seconds of 21 missions checked on PC |
 | NTSC discs (USA, Japan) | Not supported |
 
