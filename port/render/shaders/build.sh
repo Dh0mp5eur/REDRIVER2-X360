@@ -18,6 +18,7 @@ done
   variant psx.frag "psx_cover_$f.frag" "#define XV_FORMAT $f\n#define XV_FILTER 1\n#define XV_COVER 1"
 done
 variant psx.frag psx_6.frag '#define XV_FORMAT 3\n#define XV_FILTER 0\n#define XV_COVER 0'
+variant psx.frag psx_7.frag '#define XV_FORMAT 4\n#define XV_FILTER 0\n#define XV_COVER 0'
 variant quad.frag quad_0.frag '#define XV_MODE 0'
 variant quad.frag quad_1.frag '#define XV_MODE 1'
 variant quad.frag quad_2.frag '#define XV_MODE 2'

@@ -3,6 +3,8 @@
 #include <string.h>
 #include <malloc.h>
 
+#include "C/dr2endian.h"
+
 bool LoadTGAImage(const char* filename, u_char** data, int& width, int& height, int& bpp)
 {
 	FILE* fp;
@@ -23,6 +25,7 @@ bool LoadTGAImage(const char* filename, u_char** data, int& width, int& height, 
 
 	// Read the header
 	fread(&header, sizeof(header), 1, fp);
+	SwapLEFields(&header, 1, "bbb hh b hhhh bb");
 
 	width = header.width;
 	height = header.height;
@@ -128,7 +131,7 @@ bool LoadTGAImage(const char* filename, u_char** data, int& width, int& height, 
 			{
 				for (x = 0; x < width; x++)
 				{
-					tempPixel = *((unsigned short*)src);
+					tempPixel = GetLE16(src);
 
 					dest[0] = ((tempPixel >> 10) & 0x1F) << 3;
 					dest[1] = ((tempPixel >> 5) & 0x1F) << 3;

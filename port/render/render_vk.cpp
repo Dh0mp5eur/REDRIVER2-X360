@@ -44,6 +44,7 @@ enum
 	VERTEX_BYTES = 6 * 1024 * 1024,	/* a slot's; one upload takes 2.9 MB at most */
 	UPLOAD_BYTES = 5 * 1024 * 1024,	/* a slot's; the whole VRAM takes 2 MB */
 	MAX_DIRTY = 24,
+	FIRST_TEXTURE = 16, MAX_TEXTURES = 4,	/* the game's own: two fonts, digits */
 	SLOTS = 2
 };
 
@@ -60,7 +61,7 @@ unsigned short vram[VRAM_WIDTH * VRAM_HEIGHT];
 enum { PASS_MAIN, PASS_COLOR, PASS_SWAP, PASS_KINDS };	/* what a pipeline draws into */
 enum { MAIN_LOAD, MAIN_CLEAR_DEPTH, MAIN_CLEAR, COLOR_LOAD, COLOR_CLEAR, SWAP_PASS, PASSES };
 enum { SHADER_FLAT = 6, SHADER_COPY = 7, SHADER_PACK = 8, SHADER_SMOOTH = 9,
-	SHADER_COVER = 10 /* and the texture's format */, FRAGMENT_SHADERS = 13 };
+	SHADER_COVER = 10 /* and the texture's format */, SHADER_TEXTURE = 13, FRAGMENT_SHADERS = 14 };
 
 struct Buffer { VkBuffer buffer; VkDeviceMemory memory; unsigned char* map; };
 struct Target
@@ -87,6 +88,7 @@ static struct
 	VkShaderModule vertexShaders[2], fragmentShaders[FRAGMENT_SHADERS];
 	VkPipeline pipelines[PASS_KINDS][FRAGMENT_SHADERS][5][2][2];
 	Target main, off, vram, back, movie, swap[3];
+	Target textures[MAX_TEXTURES]; unsigned textureCount; float textureW, textureH;
 	VkImageView depthView;
 	VkSampleCountFlagBits samples;	/* main's; when more than one, drawn in samplesView, averaged into main */
 	VkImageView samplesView; VkDescriptorSet smoothMain;
@@ -163,11 +165,11 @@ static void create_buffer(Buffer* b, unsigned bytes, VkBufferUsageFlags usage, b
 	VK(vkMapMemory(v.device, b->memory, 0, VK_WHOLE_SIZE, 0, (void**)&b->map));
 }
 
-static VkImageView create_view(VkImage image, VkFormat format, VkImageAspectFlags aspect)
+static VkImageView create_view(VkImage image, VkFormat format, VkImageAspectFlags aspect, VkComponentMapping channels = VkComponentMapping())
 {
 	VkImageViewCreateInfo info = {};
 	info.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO; info.image = image;
-	info.viewType = VK_IMAGE_VIEW_TYPE_2D; info.format = format;
+	info.viewType = VK_IMAGE_VIEW_TYPE_2D; info.format = format; info.components = channels;
 	info.subresourceRange.aspectMask = aspect;
 	info.subresourceRange.levelCount = info.subresourceRange.layerCount = 1;
 	VkImageView view;
@@ -286,7 +288,7 @@ static void create_shaders()
 		{ psx_6_frag_spirv, PSX_6_FRAG_SPIRV_BYTES }, { quad_0_frag_spirv, QUAD_0_FRAG_SPIRV_BYTES },
 		{ quad_1_frag_spirv, QUAD_1_FRAG_SPIRV_BYTES }, { quad_2_frag_spirv, QUAD_2_FRAG_SPIRV_BYTES },
 		{ psx_cover_0_frag_spirv, PSX_COVER_0_FRAG_SPIRV_BYTES }, { psx_cover_1_frag_spirv, PSX_COVER_1_FRAG_SPIRV_BYTES },
-		{ psx_cover_2_frag_spirv, PSX_COVER_2_FRAG_SPIRV_BYTES } };
+		{ psx_cover_2_frag_spirv, PSX_COVER_2_FRAG_SPIRV_BYTES }, { psx_7_frag_spirv, PSX_7_FRAG_SPIRV_BYTES } };
 	VkShaderModuleCreateInfo info = {};
 	info.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
 	info.codeSize = PSX_VERT_SPIRV_BYTES; info.pCode = psx_vert_spirv;
@@ -305,7 +307,7 @@ static VkPipeline pipeline(int kind, int shader, BlendMode blend, bool depth, bo
 	VkPipeline* cached = &v.pipelines[kind][shader][blend][depth][drawPrim];
 	if (*cached) return *cached;
 
-	const bool cover = shader >= SHADER_COVER, quad = shader >= SHADER_COPY && !cover;
+	const bool cover = shader >= SHADER_COVER && shader < SHADER_TEXTURE, quad = shader >= SHADER_COPY && shader < SHADER_COVER;
 	VkPipelineShaderStageCreateInfo stages[2] = {};
 	stages[0].sType = stages[1].sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
 	stages[0].stage = VK_SHADER_STAGE_VERTEX_BIT; stages[0].module = v.vertexShaders[quad];
@@ -676,9 +678,9 @@ int Render_Init()
 	layout.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO; layout.setLayoutCount = 1; layout.pSetLayouts = &v.setLayout;
 	layout.pushConstantRangeCount = 1; layout.pPushConstantRanges = &range;
 	VK(vkCreatePipelineLayout(v.device, &layout, 0, &v.pipelineLayout));
-	VkDescriptorPoolSize size = { VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 8 };
+	VkDescriptorPoolSize size = { VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 8 + MAX_TEXTURES };
 	VkDescriptorPoolCreateInfo descriptors = {};
-	descriptors.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO; descriptors.maxSets = 8;
+	descriptors.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO; descriptors.maxSets = 8 + MAX_TEXTURES;
 	descriptors.poolSizeCount = 1; descriptors.pPoolSizes = &size;
 	VK(vkCreateDescriptorPool(v.device, &descriptors, 0, &v.descriptors));
 
@@ -957,10 +959,50 @@ void GR_SaveVRAM(const char* name, int, int, int, int, int)
 
 /* ------------------------------------------------------------------- state */
 
-/* HD fonts and replacement textures aren't supported yet: white. */
-TextureID GR_CreateRGBATexture(int, int, u_char*) { return g_whiteTexture; }
+/* The high-resolution texts, kept until the end. Sent as what they need: fonts are white, 1 byte
+ * a pixel for their alpha, and digits grey, 2 bytes. 0 if it can't be: the game does without. */
+TextureID GR_CreateRGBATexture(int width, int height, u_char* data)
+{
+	const unsigned w = width, h = height, count = w * h;
+	bool white = true, grey = true;
+	for (unsigned i = 0; i < count; i++)
+	{
+		const u_char* p = data + i * 4;
+		grey = grey && p[0] == p[1] && p[1] == p[2];
+		white = white && grey && p[0] == 255;
+	}
+	const unsigned size = white ? 1 : grey ? 2 : 4, bytes = (count * size + 4095) & ~4095;
+	if (v.textureCount == MAX_TEXTURES || w > 1024 || h > 1024 || h < 32 || bytes > UPLOAD_BYTES)
+	{
+		PsyX_Log_Error("[render] texture %ux%u refused\n", w, h);
+		return 0;
+	}
+	const VkComponentSwizzle R = VK_COMPONENT_SWIZZLE_R, G = VK_COMPONENT_SWIZZLE_G, ONE = VK_COMPONENT_SWIZZLE_ONE;
+	const VkComponentMapping channels[3] = { { ONE, ONE, ONE, R }, { R, R, R, G }, {} };
+	const VkFormat formats[3] = { VK_FORMAT_R8_UNORM, VK_FORMAT_R8G8_UNORM, VK_FORMAT_R8G8B8A8_UNORM };
+
+	Target* t = &v.textures[v.textureCount];
+	t->w = w; t->h = h; t->kind = PASS_COLOR; t->layout = VK_IMAGE_LAYOUT_UNDEFINED;
+	t->image = create_image(w, h, formats[size / 2], VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT);
+	t->view = create_view(t->image, formats[size / 2], VK_IMAGE_ASPECT_COLOR_BIT, channels[size / 2]);
+	t->set = create_set(t, g_cfg_bilinearFiltering ? v.smoothSampler : v.sampler);
+
+	const unsigned offset = upload_room(bytes);
+	u_char* to = v.uploads.map + offset;
+	if (size == 4) memcpy(to, data, count * 4);
+	else for (unsigned i = 0; i < count; i++)
+	{
+		if (size == 2) *to++ = data[i * 4];
+		*to++ = data[i * 4 + 3];
+	}
+	upload(t, 0, 0, w, h, w, offset);
+	set_layout(t, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+	PsyX_Log_Info("[render] texture %ux%u, %u KB\n", w, h, bytes / 1024);
+	return FIRST_TEXTURE + v.textureCount++;
+}
 void GR_DestroyTexture(TextureID) {}
-void GR_SetOverrideTextureSize(int, int) {}
+/* In the units of u and v. */
+void GR_SetOverrideTextureSize(int w, int h) { v.textureW = w; v.textureH = h; }
 void GR_SetTexture(TextureID texture, TexFormat format) { v.texture = texture; v.format = format; }
 void GR_SetBlendMode(BlendMode blend) { v.blend = blend; }
 void GR_SetStencilMode(int drawPrim) { v.drawPrim = drawPrim; }
@@ -1052,15 +1094,18 @@ void GR_DrawTriangles(int start, int triangles)
 	if (triangles <= 0 || start < 0 || start + triangles * 3 > (int)v.vertexCount) return;
 	Target* to = v.offscreen ? &v.off : &v.main;
 	begin_pass(to, &v.vram, false);
+	Target* own = v.texture >= FIRST_TEXTURE && v.texture < FIRST_TEXTURE + v.textureCount ? &v.textures[v.texture - FIRST_TEXTURE] : 0;
 	const bool plain = v.texture == g_whiteTexture || v.format == TF_32_BIT_RGBA || g_dbg_texturelessMode;
 	/* Page format 3 is 16-bit too, on a PSX. */
 	const int format = v.format > TF_16_BIT ? TF_16_BIT : v.format;
 	/* Outlines cut out in a texture: blended draws use alpha already, so opaque ones only. */
 	const bool cover = !plain && to == &v.main && v.samples != VK_SAMPLE_COUNT_1_BIT && v.blend == BM_NONE && g_cfg_bilinearFiltering;
-	const int shader = plain ? SHADER_FLAT : cover ? SHADER_COVER + format : format * 2 + (g_cfg_bilinearFiltering != 0);
+	const int shader = own ? SHADER_TEXTURE : plain ? SHADER_FLAT : cover ? SHADER_COVER + format : format * 2 + (g_cfg_bilinearFiltering != 0);
 	const bool depth = to == &v.main && v.blend == BM_NONE && g_cfg_pgxpZBuffer;
 	const VkRect2D view = v.offscreen ? rect2d(0, 0, v.offRect.w, v.offRect.h) : rect2d(0, 0, RENDER_W, RENDER_H);
-	bind(pipeline(to->kind, shader, v.blend, depth, v.drawPrim != 0), v.vram.set, v.offscreen ? &v.offScreen : &v.onScreen,
+	Push push = v.offscreen ? v.offScreen : v.onScreen;
+	if (own) { push.a[2] = 1 / v.textureW; push.a[3] = 1 / v.textureH; }
+	bind(pipeline(to->kind, shader, v.blend, depth, v.drawPrim != 0), own ? own->set : v.vram.set, &push,
 		v.vertexBase, &view, !v.offscreen && v.scissorOn ? &v.scissor : &view);
 	vkCmdDraw(cmd(), triangles * 3, 1, start, 0);
 	s_stats.draws++; s_stats.triangles += triangles;

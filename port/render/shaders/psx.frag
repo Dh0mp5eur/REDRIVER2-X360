@@ -1,5 +1,5 @@
 #version 450
-// XV_FORMAT: 0 4-bit, 1 8-bit, 2 16-bit, 3 untextured. XV_FILTER: 1 bilinear.
+// XV_FORMAT: 0 4-bit, 1 8-bit, 2 16-bit, 3 untextured, 4 a texture of its own instead of VRAM. XV_FILTER: 1 bilinear.
 // XV_COVER: 1 for opaque draws with several samples a pixel: alpha is the share of them to draw (alpha to coverage).
 // The VRAM image holds each 16-bit PSX pixel as its low byte in red, its high one in green.
 // Derived from ctr360's psx.frag (GPL-3.0) and PsyCross's shaders (MIT).
@@ -40,7 +40,12 @@ float textureWord(vec2 uv, vec4 pg) {
 #endif
 }
 void main() {
-#if XV_FORMAT == 3
+#if XV_FORMAT == 4
+    vec4 c = texture(vram, tc.zw);
+    // Drawn alone, it would keep the scene off, stencil included, where nothing shows.
+    if (c.a < 1.0 / 256.0) discard;
+    result = vec4(c.rgb * rgba.rgb, c.a + min(page.x, 0.0));
+#elif XV_FORMAT == 3
     // PsyCross samples a white texel, 0xFFFF: 248 and the semi-transparency bit.
     result = vec4(rgba.rgb * (248.0 / 255.0), 1.0 - 128.0 / 255.0 + min(page.x, 0.0) + min(tc.x + 1.0, 0.0));
 #else

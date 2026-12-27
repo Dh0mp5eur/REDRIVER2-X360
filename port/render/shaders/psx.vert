@@ -16,7 +16,8 @@ void main() {
                       p.persp.z * zw.x + p.persp.w, zw.x);
     gl_Position = zw.y > 100.0 ? gte3D : flat2D;
     rgba = vec4(color.rgb * texcoord.z, 1.0);
-    tc = vec4(texcoord.xy + extra.xy * 0.5, 0.0, 0.0);
+    vec2 uv = texcoord.xy + extra.xy * 0.5;
+    tc = vec4(uv, (uv + 0.5) * p.ortho.zw); // zw: in a texture of its own, one over its size in units of u, v; else 0
     // x = tpage bits 0-3, y = bit 4; bits 0-5 and 6-14 of the CLUT
     page = vec4(fract(position.z / 16.0) * 1024.0, floor(fract(position.z / 32.0) * 2.0) * 256.0,
                 fract(position.w / 64.0) * 1024.0, floor(position.w / 64.0));

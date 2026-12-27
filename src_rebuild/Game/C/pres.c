@@ -8,106 +8,36 @@ extern int gShowMap;
 #ifndef PSX
 
 #include "PsyX/PsyX_render.h"
-#include "../utils/targa.h"
-#include "../utils/hqfont.h"
+#include "../utils/hqtext.h"
 
 #ifndef NO_HIRES_FONTS
 #define HIRES_FONTS
 #endif
 
-struct FONT_QUAD
-{
-	float x0, y0, s0, t0; // top-left
-	float x1, y1, s1, t1; // bottom-right
-};
+// The disc's font is drawn 1 to 1, in units of a 320x240 picture
+#define HIRES_FONT_SCALE	0.275f
+#define HIRES_FONT_BASE		13.2f
 
-TextureID gHiresFontTexture = 0;
+HQFONT gHiresFont;
 TextureID gHiresDigitsTexture = 0;
 
-OUT_FN2RANGE gHiresFontRanges[4];
-OUT_FN2INFO gHiresFontCharData[4][224];
-int gHiresFontRangeCount = 0;
+extern CVECTOR gFontColour;
+extern char AsciiTable[256];
+extern OUT_FONTINFO fontinfo[128];
 
 void InitHiresFonts()
 {
-	char namebuffer[64];
-	u_char* data;
+	if (!gHiresDigitsTexture)
+		gHiresDigitsTexture = LoadHQTexture("digits");
 
-	// init digits
-	if(!gHiresDigitsTexture)
-	{
-		int width, height, bpp;
-
-		sprintf(namebuffer, "%s%s", gDataFolder, "GFX\\HQ\\digits.tga");
-		FS_FixPathSlashes(namebuffer);
-
-		if (LoadTGAImage(namebuffer, &data, width, height, bpp))
-		{
-			if (bpp == 32)
-			{
-				gHiresDigitsTexture = GR_CreateRGBATexture(width, height, data);
-			}
-			free(data);
-			data = NULL;
-		}
-	}
-
-	// init font2
-	if(!gHiresFontTexture)
-	{
-		gHiresFontRangeCount = 0;
-
-		int width, height, bpp;
-		int x, y;
-		int size;
-		FILE* fp;
-		sprintf(namebuffer, "%s%s", gDataFolder, "GFX\\HQ\\font2.fn2");
-		FS_FixPathSlashes(namebuffer);
-
-		fp = fopen(namebuffer, "rb");
-		if (fp) 
-		{
-			int i;
-
-			// read fn2 step by step
-			OUT_FN2HEADER fn2hdr;
-			fread(&fn2hdr, sizeof(fn2hdr), 1, fp);
-
-			gHiresFontRangeCount = fn2hdr.range_count;
-			for (i = 0; i < fn2hdr.range_count; ++i)
-			{
-				fread(&gHiresFontRanges[i], sizeof(gHiresFontRanges[i]), 1, fp);
-				fread(gHiresFontCharData[i], sizeof(OUT_FN2INFO), gHiresFontRanges[i].count, fp);
-			}
-
-			fclose(fp);
-		}
-
-		// load TGA file
-		sprintf(namebuffer, "%s%s", gDataFolder, "GFX\\HQ\\font2.tga");
-		FS_FixPathSlashes(namebuffer);
-
-		if (LoadTGAImage(namebuffer, &data, width, height, bpp))
-		{
-			if (bpp == 32)
-			{
-				gHiresFontTexture = GR_CreateRGBATexture(HIRES_FONT_SIZE_W, HIRES_FONT_SIZE_H, data);
-			}
-			free(data);
-		}
-	}
+	LoadHQFont(&gHiresFont, "font2");
 }
 
 void SetHiresFontTexture(int enabled)
 {
-	if (gHiresFontTexture == 0)
-	{
-		return;
-	}
-
 	DR_PSYX_TEX* tex = (DR_PSYX_TEX*)current->primptr;
 	if (enabled)
-		SetPsyXTexture(tex, gHiresFontTexture, 255, 255);
+		SetPsyXTexture(tex, gHiresFont.texture, HQFONT_TEX_W, gHiresFont.texHeight);
 	else
 		SetPsyXTexture(tex, 0, 0, 0);
 
@@ -139,153 +69,113 @@ void SetHiresDigitsTexture(int enabled)
 	current->primptr += sizeof(DR_PSYX_TEX);
 }
 
-void GetHiresBakedQuad(int char_index, float* xpos, float* ypos, FONT_QUAD* q)
+#define IS_BUTTON(chr)	((chr) >= 128 && (chr) <= 138)
+
+u_char HiresChar(u_char chr)
 {
-	float ipw = 1.0f / (float)HIRES_FONT_SIZE_W;
-	float iph = 1.0f / (float)HIRES_FONT_SIZE_H;
-
-	const OUT_FN2INFO* b = gHiresFontCharData[0] + char_index - gHiresFontRanges[0].start;
-
-	float scale = 0.275f;
-
-	float s_x = b->x1 - b->x0;
-	float s_y = b->y1 - b->y0;
-
-	q->x0 = *xpos + b->xoff * scale;
-	q->y0 = *ypos + b->yoff * scale;
-	q->x1 = (b->xoff2 - b->xoff) * scale;
-	q->y1 = (b->yoff2 - b->yoff) * scale;
-
-	q->s0 = b->x0 * 255.0f * ipw;
-	q->t0 = b->y0 * 255.0f * iph;
-	q->s1 = s_x * 255.0f * ipw;
-	q->t1 = s_y * 255.0f * iph;
-
-	q->y0 += 14.0f;
-
-	*xpos += b->xadvance * scale;
+	return HQFontAdvance(&gHiresFont, chr) > 0.0f ? chr : '?';
 }
 
-int StrighWidthHires(char* string)
+// A character takes the room it has in the disc's font
+int CharWidthHires(u_char chr)
+{
+	if (IS_BUTTON(chr))
+		return 24;
+
+	if (chr == 32)
+		return 4;
+
+	chr = HiresChar(chr);
+
+	if (AsciiTable[chr] != -1)
+		return fontinfo[AsciiTable[chr]].width;
+
+	return HQFontAdvance(&gHiresFont, chr) * HIRES_FONT_SCALE + 0.5f;
+}
+
+int StringWidthHires(char* string)
 {
 	u_char chr;
-	float width;
-	width = 0;
+	int width = 0;
 
 	while ((chr = *string++) != 0)
-	{
-		if (chr >= 128 && chr <= 138)
-		{
-			width += 24;
-			continue;
-		}
+		width += CharWidthHires(chr);
 
-		chr = (chr >= 32 && chr < 128 || chr > 138) ? chr : '?';
-
-		float fx, fy;
-		fx = 0.0f;
-		fy = 0.0f;
-		FONT_QUAD q;
-		GetHiresBakedQuad(chr, &fx, &fy, &q);
-		width += fx;
-	}
 	return width;
 }
-
-extern CVECTOR gFontColour;
-extern short fontclutid;
-extern short fonttpage;
 
 int PrintStringHires(char* string, int x, int y)
 {
 	u_char chr;
-	float width;
-	u_int index;
-	int showMap;
+	int showMap = gShowMap;
 
-	showMap = gShowMap;
-	width = x;
+	// The high-resolution characters have other proportions: a whole string is narrowed or
+	// widened to what it takes with the disc's font, so that nothing moves or overflows
+	int room = 0;
+	float natural = 0.0f;
+
+	for (char* ptr = string; (chr = *ptr) != 0; ptr++)
+	{
+		if (IS_BUTTON(chr))
+			continue;
+
+		room += CharWidthHires(chr);
+		natural += HQFontAdvance(&gHiresFont, HiresChar(chr));
+	}
+
+	const float scaleX = natural > 0.0f ? room / natural : HIRES_FONT_SCALE;
+	float pen = x;
 
 	SetHiresFontTexture(showMap);
 
 	while ((chr = *string++) != 0)
 	{
-		if (chr >= 128 && chr <= 138)
+		if (IS_BUTTON(chr))
 		{
-			if(showMap)
-				SetHiresFontTexture(0);
-			else
-				SetHiresFontTexture(1);
+			SetHiresFontTexture(showMap == 0);
+			current->primptr = (char*)DrawButton(chr, current->primptr, pen, y);
+			SetHiresFontTexture(showMap);
 
-			current->primptr = (char*)DrawButton(chr, current->primptr, width, y);
-
-			if (showMap)
-				SetHiresFontTexture(1);
-			else
-				SetHiresFontTexture(0);
-
-			width += 24;
-			x += 24;
+			pen += 24;
 			continue;
 		}
 
-		chr = (chr >= 32 && chr < 128 || chr > 138) ? chr : '?';
+		chr = HiresChar(chr);
 
-		POLY_FT4* fontFT4;
-		POLY_FT4* shadowFT4;
-		float fx, fy;
-		fx = width;
-		fy = y;
-		FONT_QUAD q;
-		GetHiresBakedQuad(chr, &fx, &fy, &q);
-
-		fontFT4 = (POLY_FT4*)current->primptr;
-
-		setPolyFT4(fontFT4);
-		setSemiTrans(fontFT4, 1);
-
-		setUVWH(fontFT4, q.s0, q.t0, q.s1, q.t1);
-
-		fontFT4->clut = fontclutid;
-		fontFT4->tpage = fonttpage;
-
-		if (showMap == 0)
+		// The shadow is behind: later in an ordering table, first when drawn at once
+		for (int i = 0; i < 2; i++)
 		{
-			setRGB0(fontFT4, gFontColour.r, gFontColour.g, gFontColour.b);
-			setXYWH(fontFT4, q.x0, q.y0, q.x1, q.y1);
+			const bool shadow = (i == 0) == (showMap != 0);
+			const float offset = shadow ? 0.5f : 0.0f;
+			POLY_FT4* poly = (POLY_FT4*)current->primptr;
 
-			addPrim(current->ot, fontFT4);
-			current->primptr += sizeof(POLY_FT4);
+			if (!HQFontQuad(&gHiresFont, chr, pen + offset, y + HIRES_FONT_BASE + offset, scaleX, HIRES_FONT_SCALE, poly))
+				break;
 
-			shadowFT4 = (POLY_FT4*)current->primptr;
+			if (shadow)
+				setRGB0(poly, 0, 0, 0);
+			else
+				setRGB0(poly, gFontColour.r, gFontColour.g, gFontColour.b);
 
-			// add shadow poly
-			memcpy(shadowFT4, fontFT4, sizeof(POLY_FT4));
-			setRGB0(shadowFT4, 0, 0, 0);
-			setXYWH(shadowFT4, q.x0 + 0.5f, q.y0 + 0.5f, q.x1, q.y1);
-
-			addPrim(current->ot, shadowFT4);
-			current->primptr += sizeof(POLY_FT4);
-		}
-		else
-		{
-			setRGB0(fontFT4, 0, 0, 0);
-			setXYWH(fontFT4, q.x0 + 0.5f, q.y0 + 0.5f, q.x1, q.y1);
-			DrawPrim(fontFT4);
-
-			setRGB0(fontFT4, gFontColour.r, gFontColour.g, gFontColour.b);
-			setXYWH(fontFT4, q.x0, q.y0, q.x1, q.y1);
-			DrawPrim(fontFT4);
+			if (showMap == 0)
+			{
+				addPrim(current->ot, poly);
+				current->primptr += sizeof(POLY_FT4);
+			}
+			else
+			{
+				DrawPrim(poly);
+			}
 		}
 
-		width += fx - width;
+		pen += HQFontAdvance(&gHiresFont, chr) * scaleX;
 	}
 
 	SetHiresFontTexture(showMap == 0);
-	if(showMap)
+	if (showMap)
 		DrawSync(0);
 
-	return width;
+	return x + (int)(pen - x + 0.5f);
 }
 
 void PrintStringBoxedHires(char* string, int ix, int iy)
@@ -376,9 +266,9 @@ void SetTextColour(u_char Red, u_char Green, u_char Blue)
 int StringWidth(char *pString)
 {
 #ifdef HIRES_FONTS
-	if (gHiresFontTexture)
+	if (gHiresFont.texture)
 	{
-		return StrighWidthHires(pString);
+		return StringWidthHires(pString);
 	}
 #endif
 
@@ -564,7 +454,7 @@ int PrintString(char *string, int x, int y)
 		return -1;
 
 #ifdef HIRES_FONTS
-	if (gHiresFontTexture)
+	if (gHiresFont.texture)
 	{
 		return PrintStringHires(string, x, y);
 	}
@@ -772,7 +662,7 @@ void PrintStringBoxed(char *string, int ix, int iy)
 	int wordcount;
 
 #ifdef HIRES_FONTS
-	if (gHiresFontTexture)
+	if (gHiresFont.texture)
 	{
 		PrintStringBoxedHires(string, ix, iy);
 		return;

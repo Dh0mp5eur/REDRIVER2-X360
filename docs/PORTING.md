@@ -109,7 +109,6 @@ What must stay true:
 Not covered:
 
 - the levels of the alpha 1.6 demo (`gDemoLevel`);
-- high-resolution fonts, left out with `NO_HIRES_FONTS`;
 - replacement models and textures (`overrideContent`) and the cutscene recorder: converted, never tested.
 
 ## 4. Rendering
@@ -158,6 +157,17 @@ The user saw no fault with 2 and preferred it. The log had vulkan4xenon's "depth
 - On a PC, `antialiasing` 0 and 1 give the same pictures as before to the byte (34 and 17). With 2, up to 0.8% of the pixels change, all on outlines: trees, gates, fire escapes, movie subtitles, the menu's red bar.
 
 2 samples are not offered: the PC's software Vulkan only does 1 and 4, so they could not be looked at.
+
+**Sharp texts** (`hdText` in `[render]`, 0 by default; branch `textes`, not tried on the console yet). REDRIVER2's fonts in `GFX/HQ` replace the discs' two fonts and the timer's digits (`utils/hqtext.cpp`, `pres.c`, `FEmain.c`). Without the files, or with 0, the discs' are used, and the pictures are the same as before to the byte (37 compared; the menu's shows the build's time).
+
+- **Layout.** Every string is as wide as with the disc's font: its characters are narrowed or widened together, in one proportion. So `StringWidth`, centring and line breaks don't change, and nothing can overflow that didn't. REDRIVER2 used the new font's own widths, up to 1.7 times the old ones for some characters.
+- **Characters.** All those the six versions use are there but one: `fefont` has no apostrophe ("Centrer l'écran"), so its comma is raised. It has no `"`, `+` or `#` either; none of the menus on the discs uses them.
+- **Atlas.** `u` and `v` are bytes, one for 3 texels of the files' pictures, which cut characters. They are laid out again at loading, on a grid of 4 texels.
+- **Memory.** Fonts are white, so only their alpha is kept, in `R8`, and the digits as grey and alpha, in `R8G8`: 384, 448 and 316 KB, 1.1 MB in all instead of 5.1. View swizzles give the shader the four channels.
+- **Shader**: `psx.frag` with `XV_FORMAT` 4. It discards empty pixels: a text drawn at once, as over the full-screen map, marks the stencil, which would keep the scene out of its characters' boxes.
+- `.fn2` and `.tga` headers are little-endian. The PC traces hash the pixels given to `GR_CreateRGBATexture`: menus, a mission, split screen and the map are the same in both byte orders with 1.
+- Movie subtitles have a font of their own and don't change.
+- **Licence, to settle before turning this on for players.** `font2` was rendered from Arial Black: commit `db22ff2b` holds `ariblk.ttf`, "© 2016 The Monotype Corporation", "Microsoft supplied font". Where `fefont` (a Compacta look-alike) and `digits.tga` come from is written nowhere. Upstream's MIT licence can't cover them. They have been in the repository since the fork, and in the archives of v0.9 to v0.11, which don't use them.
 
 The game reads the picture back in one place, for the sun's glare (`sky.c`). It gets the pixels two frames late, without waiting.
 
