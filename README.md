@@ -135,6 +135,10 @@ These pictures belong to their respective owners. This repository contains only 
 
 ## Controls
 
+![The controls in a car](docs/images/controls-driving.png)
+
+![Tanner's controls on foot](docs/images/controls-on-foot.png)
+
 | Controller | Driving | On foot |
 | --- | --- | --- |
 | Left stick or D-pad | Steer | Move |
@@ -179,7 +183,7 @@ For example, `cross=a` accelerates with A; then give the handbrake, `triangle`, 
 
 If you update and keep your old `config.ini`, you keep the old layout, with A to accelerate. To change, copy the `[controls_game]` and `[controls_menu]` sections from the new one.
 
-The controller pages of the options still show the PlayStation's pad and layout.
+The controller pages of the options and the full-screen map show the Xbox 360 controller's buttons, and follow `config.ini`.
 
 ## Saves and updates
 

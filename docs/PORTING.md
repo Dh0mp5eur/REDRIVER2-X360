@@ -141,6 +141,7 @@ Read xSDK's `docs/PITFALLS.md` before changing the renderer. ctr360 also has an 
 
 - `s_versions` holds, for each of the six versions, the sum of both files and where each text is. Other pictures are shown as they are. A text too long for its place is cut in two there.
 - The controller and the buttons are drawn by `page_art.py` (needs Pillow), which writes `page_art.h`. The buttons are flat: the page has one shade of each colour, others would be dithered.
+- The READMEs' two pictures of the controls (`docs/images/`) are made by `port/pad/readme_art.py FONT.ttf` from the same drawings, with Roboto Condensed Bold (Apache 2.0). Their texts and layout are written in the script: change them with `config.ini`'s.
 - Some letters lie on the PlayStation's pad in the pictures, which is as light as their edges: they come out a little rougher.
 
 **Full-screen map.** The texts under the map (`DrawFullscreenMap` in `overmap.c`) had pictures of the triangle, the circle and the D-pad, the only ones in the game's texts. `port/pad/map_buttons.cpp` chooses the Xbox 360 control that really does each action, following the mapping in use, `[controls_menu]`; `DrawButton` puts it in the same place.
@@ -252,7 +253,7 @@ RGH and JTAG consoles, 4:3 output, USB drives, the whole story. German, Italian,
 
 **Controller pages** (section 5): tried on the console on 27 December 2026 with the American discs. The other versions' pages were only looked at on a PC.
 
-**Full-screen map's buttons** (section 5): seen on a PC with the six versions, not on the console yet.
+**Full-screen map's buttons** (section 5): seen on a PC with the six versions, and tried on the console on 27 December 2026.
 
 **European discs at 30** (`fps30=1`): tried on the console on 27 December 2026 with French discs, in Chicago: 30.0 alone, at least 10.9 ms idle; split screen as above. Not tried: cutscenes' voices past their scene (heard to the end on a PC, mission 30), and the other languages.
 

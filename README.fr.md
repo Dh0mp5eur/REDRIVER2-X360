@@ -135,6 +135,10 @@ Ces images appartiennent à leurs ayants droit. Ce dépôt ne contient que leurs
 
 ## Commandes
 
+![Les commandes en voiture (image en anglais)](docs/images/controls-driving.png)
+
+![Les commandes de Tanner à pied (image en anglais)](docs/images/controls-on-foot.png)
+
 | Manette | En voiture | À pied |
 | --- | --- | --- |
 | Stick gauche ou croix | Tourner | Se déplacer |
@@ -179,7 +183,7 @@ Par exemple, `cross=a` fait accélérer avec A ; donnez alors un autre bouton au
 
 Si vous mettez à jour en gardant votre ancien `config.ini`, vous gardez l'ancienne disposition, avec A pour accélérer. Pour changer, copiez les sections `[controls_game]` et `[controls_menu]` du nouveau.
 
-Les pages « manette » des options montrent encore la manette et la disposition de la PlayStation.
+Les pages « manette » des options et la carte plein écran montrent les boutons de la manette Xbox 360, et suivent `config.ini`.
 
 ## Sauvegardes et mises à jour
 
