@@ -186,6 +186,8 @@ Rien de ceci n'est commencé ni promis.
 - **Version japonaise.** Il faudrait d'abord étudier ses disques.
 - **Manette mieux adaptée à la Xbox 360.** La disposition est encore celle de la PlayStation : on accélère avec A, et les gâchettes sont seulement « appuyées » ou « relâchées ». L'idée est une disposition avec l'accélérateur et le frein sur les gâchettes, progressifs si le jeu le permet.
 - **Boutons de la Xbox 360 à l'écran.** Les pages « manette » des options montrent une manette de PlayStation, avec ses symboles et L2 et R2. Elles montreraient A, B, X, Y, LT et RT.
+- **30 images par seconde dans toutes les langues.** Seule la version américaine tourne à 30 ; les européennes tournent à 25. L'idée est une option pour jouer aussi à 30 avec des disques européens. Le jeu irait aussi 20 % plus vite, comme la version américaine.
+- **Plus de 30 images par seconde.** À étudier, et bien plus difficile : la vitesse du jeu est liée à ses images, et le processeur de la console n'a pas assez de temps aujourd'hui.
 - **Meilleurs graphismes.** À étudier : ce que la console peut ajouter, par exemple des contours plus lisses, sans perdre d'images par seconde.
 
 Les versions allemande, italienne, espagnole et américaine restent à essayer sur une console. Si vous possédez ces disques et que vous voulez aider, [ouvrez un ticket](https://github.com/Dh0mp5eur/REDRIVER2-X360/issues). Ne publiez jamais les fichiers des disques.

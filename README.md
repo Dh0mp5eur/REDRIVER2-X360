@@ -186,6 +186,8 @@ Nothing here is started or promised.
 - **Japanese version.** Its discs would have to be studied first.
 - **Controls closer to an Xbox 360 game.** The layout is still the PlayStation's: you accelerate with A, and the triggers are only on or off. The idea is a layout with the accelerator and brake on the triggers, progressive if the game allows it.
 - **Xbox 360 buttons on screen.** The controller pages of the options show a PlayStation pad, with its symbols and L2 and R2. They would show A, B, X, Y, LT and RT.
+- **30 frames per second in every language.** Only the American version runs at 30; the European ones run at 25. The idea is an option that plays European discs at 30 too. The game would also be 20% faster, like the American one.
+- **More than 30 frames per second.** To be studied, and much harder: the game's speed is tied to its frames, and the console's processor doesn't have the time today.
 - **Better graphics.** To be studied: what the console can add, such as smoother edges, without losing frames.
 
 The German, Italian, Spanish and American versions need someone to try them on a console. If you own these discs and want to help, [open an issue](https://github.com/Dh0mp5eur/REDRIVER2-X360/issues). Please never post the discs' files.
