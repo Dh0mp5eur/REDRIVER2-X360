@@ -128,7 +128,7 @@ Traps of the console's chip, none of which show on a PC:
 **Antialiasing** (`antialiasing` in `config.ini`'s `[render]`, 2 by default, in the file and in the code when the line is missing; tried on the console on 27 December 2026):
 
 - **1**: ctr360's edge smoothing. One more shader when the finished picture is copied to the display. It smooths everything, texts and movies included, and softens fine detail.
-- **2**: 4 samples per pixel, averaged by the chip into the picture. Textures stay sharp. Outlines cut out in a texture (trees, railings) are smoothed too, on the branch `arbres` only: see below.
+- **2**: 4 samples per pixel, averaged by the chip into the picture. Textures stay sharp. Outlines cut out in a texture (trees, railings) are smoothed too: see below.
 
 With 2, picture and depth no longer fit in the chip's 10 MB, so vulkan4xenon draws the pass in 3 bands: vertices are processed 3 times. In such a pass:
 
@@ -147,7 +147,7 @@ Measured on the console, split screen in Chicago, about a minute of play each, A
 
 The user saw no fault with 2 and preferred it. The log had vulkan4xenon's "depth past eDRAM in bands comes back without its stencil", which it writes only once: at least one pass was begun again. When was not looked for.
 
-**Outlines cut out in a texture** (branch `arbres`, tried on the console on 27 December 2026). With `antialiasing=2`, opaque textured draws use `psx.frag`'s `XV_COVER` variants and alpha to coverage: alpha is the share of the pixel's 4 samples to draw.
+**Outlines cut out in a texture** (tried on the console on 27 December 2026). With `antialiasing=2`, opaque textured draws use `psx.frag`'s `XV_COVER` variants and alpha to coverage: alpha is the share of the pixel's 4 samples to draw.
 
 - The outline stays where it was, where half of the bilinear weight is transparent. `fwidth` makes the step from nothing to 4 samples one pixel wide, near or far.
 - That slope is kept to 1 at most. On the console, dotted black lines showed in the sky beside trees, along the diagonal where a quad's two triangles meet; a PC never showed them. Likely cause, not measured: a wrong `fwidth` there. Above 1.33 it made an empty pixel draw samples, in black, and a full one lose some; at 1 or less, neither can happen, and the lines are gone on the console.
