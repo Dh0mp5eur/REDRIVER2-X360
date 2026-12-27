@@ -125,7 +125,7 @@ Traps of the console's chip, none of which show on a PC:
 - **Uploads are aligned** to 8 pixels, and 4 KB in memory. Otherwise vulkan4xenon does them with the processor, very slowly.
 - Shaders have no bitwise operations: use arithmetic.
 
-**Antialiasing** (`antialiasing` in `config.ini`'s `[render]`, 0 by default; branch `lissage`, a trial not yet judged on the console):
+**Antialiasing** (`antialiasing` in `config.ini`'s `[render]`, 0 by default; branch `lissage`; tried on the console on 27 December 2026):
 
 - **1**: ctr360's edge smoothing. One more shader when the finished picture is copied to the display. It smooths everything, texts and movies included, and softens fine detail.
 - **2**: 4 samples per pixel, averaged by the chip into the picture. Textures and texts stay sharp; edges cut out in a texture (trees) stay jagged.
@@ -136,6 +136,16 @@ With 2, picture and depth no longer fit in the chip's 10 MB, so vulkan4xenon dra
 - the pass must record in 1 MB of commands, or it draws nothing;
 - a pass begun again in the middle of a picture (vertex room full, pixels read back) finds depth and colour as one value per pixel, and an empty stencil. The usual frame has a single pass on the picture, so this should be rare;
 - the depth image must stay multisampled: vulkan4xenon refuses to load it otherwise.
+
+Measured on the console, split screen in Chicago, about a minute of play each, American discs. All three held 30 frames per second, up to about 6,500 triangles; busier places were not reached. Ranges are of 5-second averages:
+
+| `antialiasing` | Graphics chip, per frame | Longest frame | `submitting` |
+| --- | --- | --- | --- |
+| 0 | 14.2 to 15.5 ms | 17.2 ms | 0.2 to 0.3 ms |
+| 1 | 16.3 to 18.6 ms | 20.7 ms | 0.2 ms |
+| 2 | 15.7 to 17.0 ms | 19.2 ms | 0.2 to 0.3 ms |
+
+The user saw no fault with 2 and preferred it. The log had vulkan4xenon's "depth past eDRAM in bands comes back without its stencil", which it writes only once: at least one pass was begun again. When was not looked for.
 
 2 samples are not offered: the PC's software Vulkan only does 1 and 4, so they could not be looked at.
 
@@ -219,7 +229,7 @@ No text was translated for this port: they all come from the discs or from REDRI
 
 ## 7. Performance
 
-The processor is the limit; the graphics chip was never waited for. `default.log` gives, every 5 seconds, the frames drawn, the longest one, and the time left (`us idle`, out of 40,000 per frame, or 33,333 with American discs or `fps30=1`).
+The processor is the limit; the graphics chip is hardly ever waited for, and takes about 15 ms of the 33 in split screen (section 4). `default.log` gives, every 5 seconds, the frames drawn, the longest one, and the time left (`us idle`, out of 40,000 per frame, or 33,333 with American discs or `fps30=1`).
 
 On the branch `lissage`, the line ends with the graphics chip's time: `GPU` is its average per frame, `longest` that of one submission (normally a frame), `submitting` the processor's time in `vkQueueSubmit`. The chip's clock is read at the start and the end of each command buffer, when its slot is used again, so without waiting. The chip can start before the processor has finished submitting, and then waits for it inside the measure: the true time is between `GPU` minus `submitting` and `GPU`. Each slot has its own query pool: resetting a pool waits for the last submission that used it. On a PC these figures are the software Vulkan's and mean nothing.
 
@@ -279,6 +289,6 @@ RGH and JTAG consoles, 4:3 output, USB drives, the whole story. German, Italian,
 - **Other mentions of the PlayStation.** Everything was searched on 27 December 2026. Left on purpose: the replay editor's icons ("PS" for the automatic camera, a memory card for saving) and the main menu's message without a controller, "Insert Controller in Port 1", in English in every language (`FEmain.c`).
 - **The full-screen map does not cover the whole 16:9 picture**: the game shows on the right, and above depending on where the player is.
 - **More than 30 frames per second**, to be studied. Speeding up the steps would speed up the game, so extra pictures must be drawn between two steps, with positions in between for cars, camera, pedestrians and effects. On a 60 Hz output, only 60 is regular. One step and two drawings would have to fit in 33 ms, but on 27 December 2026 one of each took about 20 ms on average alone in Chicago, up to 27, and up to 32 in split screen. First measure the step and the drawing separately, then see what the processor can save (section 7). Split screen looks out of reach.
-- **Better graphics**, to be studied. The renderer already has perspective-correct textures, a depth buffer and bilinear filtering, and draws one sample per pixel. The processor is the limit, not the graphics chip (section 7), so look first at what costs the processor nothing. Antialiasing is being tried on the branch `lissage` (section 4): on a PC, 0 gives the same 34 pictures as before to the byte; the console's times are still to be measured, in split screen in Chicago with 0, 1 and 2.
+- **Better graphics**, to be studied. The renderer already has perspective-correct textures, a depth buffer and bilinear filtering, and draws one sample per pixel. The processor is the limit, not the graphics chip (section 7), so look first at what costs the processor nothing. Antialiasing was tried on the branch `lissage` (section 4), not merged yet: on a PC, 0 gives the same 34 pictures as before to the byte. Left to try with it: places above 8,000 triangles, the other cities, the sun's glare.
 - **PsyCross commits not taken**, to evaluate: `9be6c35` (colour of untextured shapes) and `7f238ef` (`rand()` as on the PlayStation; it may change how replays play).
 - **Omni360's Store** has a page of ports, with covers. Its maintainer adds them, with the port author's agreement.
