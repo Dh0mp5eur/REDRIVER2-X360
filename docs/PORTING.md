@@ -170,7 +170,7 @@ The user saw no fault with 2 and preferred it. The log had vulkan4xenon's "depth
 - Movie subtitles have a font of their own and don't change.
 - **Fonts.** The files are REDRIVER2's, unchanged. `font2` was rendered from Arial Black (commit `db22ff2b` holds `ariblk.ttf`, Monotype's); where `fefont` and `digits.tga` come from is written nowhere. The port's author chose to keep them as REDRIVER2 provides them.
 
-**The full-screen map's texture** (branch `carte`, 27 December 2026; seen on a PC, not tried on the console yet). The game sent the map's tiles to VRAM while it drew, 16 at a time: 30 uploads, so the picture's pass was cut in 32. On the console, with `antialiasing=2`, that made two faults:
+**The full-screen map's texture** (branch `carte`, tried on the console on 27 December 2026). The game sent the map's tiles to VRAM while it drew, 16 at a time: 30 uploads, so the picture's pass was cut in 32. On the console, with `antialiasing=2`, that made two faults:
 
 - 13.6 frames per second and 73 ms of the graphics chip while the map was open;
 - skid marks and shadows over the map. It is drawn before the scene and marks the stencil to keep the scene off (`GR_SetStencilMode`), but a pass begun again finds the stencil empty. The map's depth came back and kept opaque things off; blended ones have only the stencil.
@@ -180,6 +180,7 @@ Now the whole map, the pictures of its buttons and their colours are in a textur
 - The texture is laid out like VRAM, with 4-bit pages and palettes, and drawn by the same shaders. `GR_CreateRGBATexture` would not do: `u` and `v` are bytes, too few for the map's 672 rows, and its filtering is another. The image is as large as VRAM, 1 MB, because the shaders know that size.
 - **To see the second fault on a PC**: `HOST_LOSE_STENCIL=1 port/render/shot.sh ...` empties the stencil of a pass begun again. The version before then shows the car's shadow, smoke and skid marks over the map; this one gives the same pictures as without the variable (four cities).
 - **Compared with before**, four cities, straight, turned and moved: without rotation, 7 to 57 pixels of the 921,600 change, by 1 or 2 levels out of 255. Turned, with `antialiasing` 0, up to 114 pixels, by 1; with 2, up to 0.5% of the pixels, nearly all by 6 or less, and all on the seams between tiles: samples there read a little past the tile, which is now the real neighbour instead of whichever tile was loaded beside it. Without the map, the pictures are the same to the byte.
+- **On the console**, American discs, one city, `hdText=1`, the map open for about 16 seconds: 30.0 frames per second, 21.8 to 21.9 ms of the graphics chip per frame (22.2 at the longest) instead of 73.3, and 13.4 ms idle. The 5 seconds in which it was opened have one frame of 74 ms, likely the one that sends it. The user found it smooth.
 - `default.log` counts the frames `with the full-screen map` at the end of each `[render]` line.
 
 The game reads the picture back in one place, for the sun's glare (`sky.c`). It gets the pixels two frames late, without waiting.
@@ -308,7 +309,7 @@ RGH and JTAG consoles, 4:3 output, USB drives, the whole story. German, Italian,
 
 ### To check on the console
 
-**The full-screen map with `antialiasing=2`** (section 4, "The full-screen map's texture"): the time of the graphics chip with the map open, 73 ms before; no shadow or skid mark over it; colours, turned and moved, in more than one city; the small map after closing it.
+**The full-screen map with `antialiasing=2`** (section 4, "The full-screen map's texture"): its speed is measured. Still to be confirmed by eye: no shadow or skid mark over it, and the map of a second city in the same session.
 
 **American version**: 33 ms per frame instead of 40. Measured on the console on 27 December 2026, in Chicago: Take A Ride 30.0 frames per second over 2 minutes, at least 6 ms idle per frame (5-second averages); split screen 30.0 over 90 seconds, worst 5 seconds 29.8, with 1.2 ms idle at 6,500 triangles. Busier places don't hold it: measured later the same day, split screen above 8,000 triangles ran at 23 to 26 frames per second, with no idle time, for 25 seconds with American discs and 50 with French ones and `fps30=1`. The game then slows down; it skips nothing. Up to 6,500 triangles, it holds 30. Preparation (78 s) and the opening movie (30 pictures per second, none dropped) are fine too. The same day, with v0.10's `default.xex`: the first story movie (3,827 pictures, none dropped), its English voices and subtitles, and the first mission, at 30.0 with at least 9 ms idle. Not tried yet: the other missions and cities.
 
