@@ -36,6 +36,8 @@ enum { SECOND = 0x2000 };
 static int first(int map) { return map == NONE ? NONE : map & 0xFFFF; }
 static int second(int map) { return map != NONE && map >> 16 & SECOND ? map >> 16 & 0xFFFF & ~SECOND : NONE; }
 
+int Pad_Control(int map, int i) { return i ? second(map) : first(map); }
+
 extern "C" int PsyX_LookupGameControllerMapping(const char* str, int def)
 {
 	if (!str) return def;

@@ -60,6 +60,14 @@ target_compile_definitions(spu-test PRIVATE ${GAME_DEFINITIONS})
 target_compile_options(spu-test PRIVATE ${GAME_OPTIONS} -O1 -fno-pie)
 target_link_options(spu-test PRIVATE -static -no-pie)
 
+# The options' controller pages, run on both by port/tests/pages.sh.
+add_executable(page-test ${CMAKE_CURRENT_SOURCE_DIR}/../tests/page_test.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/../pad/page.cpp ${CMAKE_CURRENT_SOURCE_DIR}/../pad/pad.cpp)
+target_include_directories(page-test PRIVATE ${GAME_INCLUDES})
+target_compile_definitions(page-test PRIVATE ${GAME_DEFINITIONS})
+target_compile_options(page-test PRIVATE ${GAME_OPTIONS} -O1 -fno-pie)
+target_link_options(page-test PRIVATE -static -no-pie)
+
 # Movie decoder, run on both by port/tests/video.sh.
 add_executable(str-test ${CMAKE_CURRENT_SOURCE_DIR}/../tests/str_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/../video/str.cpp)
 target_include_directories(str-test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/..)

@@ -16,5 +16,9 @@ extern const char* const Pad_ButtonNames[PAD_BUTTONS];
 /* Fills buttons and sticks; to be called once per player at each reading. */
 void Pad_Convert(int player, const PadState& state, PADRAW* pad);
 
+/* The controls of a mapping, i = 0 or 1 ("x+righty"): a button's number, an axis's with
+ * CONTROLLER_MAP_FLAG_AXIS and perhaps _INVERSE, or -1. */
+int Pad_Control(int map, int i);
+
 /* strcasecmp for names: PsyCross has a strings.h of its own, which hides the C library's. */
 bool same_name(const char* a, const char* b);

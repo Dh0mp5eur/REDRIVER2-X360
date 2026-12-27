@@ -19,11 +19,11 @@ set(SOURCES
 # Software sound, needing pthreads; the output is each build's own. Movies. Pad.
 set(PORT_SOURCES ${CMAKE_CURRENT_LIST_DIR}/audio/spu.cpp
   ${CMAKE_CURRENT_LIST_DIR}/video/str.cpp ${CMAKE_CURRENT_LIST_DIR}/video/movie.cpp
-  ${CMAKE_CURRENT_LIST_DIR}/pad/pad.cpp)
+  ${CMAKE_CURRENT_LIST_DIR}/pad/pad.cpp ${CMAKE_CURRENT_LIST_DIR}/pad/page.cpp)
 
 set(GAME_INCLUDES ${CMAKE_CURRENT_LIST_DIR}/host/compat ${SRC}/Game ${SRC}
   ${PSY}/include ${PSY}/include/psx ${PSY}/src/psx)
-set(GAME_DEFINITIONS REGION_AUTO DEBUG_OPTIONS NO_HIRES_FONTS PAD_TEXT_INPUT PAD_ONLY NDEBUG)
+set(GAME_DEFINITIONS REGION_AUTO DEBUG_OPTIONS NO_HIRES_FONTS PAD_TEXT_INPUT PAD_ONLY PAD_PAGES NDEBUG)
 # The game is C compiled as C++ (as in premake5.lua).
 # -fsigned-char: PowerPC defaults to unsigned char, the PC game assumes signed.
 set(GAME_OPTIONS -x c++ -std=gnu++11 -g -fpermissive -w -include cstdarg

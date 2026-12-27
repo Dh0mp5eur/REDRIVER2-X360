@@ -23,6 +23,10 @@
 #include "C/spool.h"
 #include "C/state.h"
 
+#ifdef PAD_PAGES
+#include "../../../port/pad/page.h"
+#endif
+
 #ifndef PSX
 
 #include "PsyX/PsyX_render.h"
@@ -1250,6 +1254,49 @@ void SetupExtraPoly(char *fileName, int offset, int offset2)
 	}
 }
 
+#ifdef PAD_PAGES
+// [A] the controller pages with the pad that is really used (port/pad/page.cpp). NULL: show the disc's picture
+char* MakeControllerPage(char* name)
+{
+	static char* pages[2];
+	static int tried[2];
+	extern char* contNames[2];
+	int page, i;
+	char* files[2];
+
+	page = strcmp(name, contNames[0]) == 0 ? 0 : strcmp(name, contNames[1]) == 0 ? 1 : -1;
+
+	if (page < 0)
+		return NULL;
+
+	if (tried[page])
+		return pages[page];
+
+	tried[page] = 1;
+	pages[page] = (char*)malloc(PAGE_SIZE);
+
+	for (i = 0; i < 2; i++)
+	{
+		files[i] = (char*)calloc(1, PAGE_SIZE);
+
+		if (files[i])
+			LoadfileSeg(contNames[i], files[i], 0, PAGE_SIZE);
+	}
+
+	if (pages[page] && (!files[0] || !files[1] ||
+		!Page_Make(page, (unsigned char*)files[0], (unsigned char*)files[1], (unsigned char*)pages[page])))
+	{
+		free(pages[page]);
+		pages[page] = NULL;
+	}
+
+	free(files[0]);
+	free(files[1]);
+
+	return pages[page];
+}
+#endif
+
 // [D] [T]
 void LoadBackgroundFile(char* name)
 {
@@ -1264,10 +1311,19 @@ void LoadBackgroundFile(char* name)
 	rect.w = 64;
 	rect.h = 256;
 
+#ifdef PAD_PAGES
+	char* page = MakeControllerPage(name);
+#endif
+
 	for (i = 0; i < 6; i++)
 	{
 		FEDrawCDicon();
 
+#ifdef PAD_PAGES
+		if (page)
+			memcpy((char*)_other_buffer, page + i * 0x8000, 0x8000);
+		else
+#endif
 		LoadfileSeg(name, (char*)_other_buffer, i * 0x8000, 0x8000);
 		FEDrawCDicon();
 
@@ -1279,6 +1335,11 @@ void LoadBackgroundFile(char* name)
 		FEDrawCDicon();
 	}
 
+#ifdef PAD_PAGES
+	if (page)
+		memcpy((char*)_other_buffer, page + iTpage * 0x8000, 512);
+	else
+#endif
 	LoadfileSeg(name, (char*)_other_buffer, iTpage * 0x8000, 512);
 	FEDrawCDicon();
 

@@ -216,7 +216,6 @@ Nothing here is started or promised.
 
 - **Japanese version.** Its discs would have to be studied first.
 - **Progressive pedals.** The triggers are only on or off, as the game's pedals were buttons. Its driving and its replays would have to change.
-- **Xbox 360 buttons on screen.** The controller pages of the options show a PlayStation pad, with its symbols and L2 and R2. They would show A, B, X, Y, LT and RT.
 - **30 frames per second in every language.** Only the American version runs at 30; the European ones run at 25. The idea is an option that plays European discs at 30 too. The game would also be 20% faster, like the American one.
 - **More than 30 frames per second.** To be studied, and much harder: the game's speed is tied to its frames, and the console's processor doesn't have the time today.
 - **Better graphics.** To be studied: what the console can add, such as smoother edges, without losing frames.
