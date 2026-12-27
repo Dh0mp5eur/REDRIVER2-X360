@@ -990,6 +990,26 @@ void StepSim(void)
 				t1 = Pads[*cp->ai.padid].mapanalog[2];
 				t2 = Pads[*cp->ai.padid].type & 4;
 
+#ifndef PSX
+				// [A] the D-pad steers too, as a digital pad's, until the stick is moved
+				{
+					static char dpadSteers[2];
+					char* steers = &dpadSteers[*cp->ai.padid & 1];
+
+					if (ABS(t1) >= 32)
+						*steers = 0;
+					else if (t0 & (CAR_PAD_LEFT | CAR_PAD_RIGHT))
+						*steers = 1;
+
+					if (*steers)
+						t2 = 0;
+
+					// a diagonal and the handbrake don't open the door
+					if (t0 & (CAR_PAD_LEFT | CAR_PAD_RIGHT))
+						t0 &= ~CAR_PAD_UP;
+				}
+#endif
+
 				// [A] handle REDRIVER2 dedicated car exit button
 				if(t0 & CAR_PAD_LEAVECAR_DED)
 				{

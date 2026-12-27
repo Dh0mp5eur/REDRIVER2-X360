@@ -1311,7 +1311,7 @@ void ControlMenu(void)
 
 		if (VisibleMenu == 0)
 		{
-#ifndef PSX
+#if !defined(PSX) && !defined(PAD_ONLY)
 			// hack for keyboard swap
 			if(!(paddata & MPAD_START))
 				return;

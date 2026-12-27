@@ -1,4 +1,6 @@
+#include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include "pad.h"
 #include "PsyX/PsyX_public.h"
 #include "PsyX/PsyX_globals.h"
@@ -29,9 +31,21 @@ static PsyXControllerMapping default_mapping()
 }
 PsyXControllerMapping g_cfg_controllerMapping = default_mapping();
 
+/* "x+righty": a second control for the same use, in the high half of the mapping. */
+enum { SECOND = 0x2000 };
+static int first(int map) { return map == NONE ? NONE : map & 0xFFFF; }
+static int second(int map) { return map != NONE && map >> 16 & SECOND ? map >> 16 & 0xFFFF & ~SECOND : NONE; }
+
 extern "C" int PsyX_LookupGameControllerMapping(const char* str, int def)
 {
 	if (!str) return def;
+	if (const char* plus = strchr(str, '+'))
+	{
+		char name[32];
+		snprintf(name, sizeof(name), "%.*s", (int)(plus - str), str);
+		const int a = PsyX_LookupGameControllerMapping(name, NONE), b = PsyX_LookupGameControllerMapping(plus + 1, NONE);
+		return a == NONE || b == NONE ? def : (int)(a | (unsigned)(b | SECOND) << 16);
+	}
 	if (same_name(str, "NONE")) return NONE;
 	int flags = AXIS;
 	for (int i = 0; i < PAD_BUTTONS; i++) if (same_name(Pad_ButtonNames[i], str)) return i;
@@ -42,6 +56,7 @@ extern "C" int PsyX_LookupGameControllerMapping(const char* str, int def)
 
 static int axis(const PadState& s, int map)
 {
+	map = first(map);
 	if (map == NONE || !(map & AXIS) || (map & 0xFF) >= PAD_AXES) return 0;
 	const int value = s.axes[map & 0xFF];
 	return map & CONTROLLER_MAP_FLAG_INVERSE ? -value : value;
@@ -50,6 +65,8 @@ static int axis(const PadState& s, int map)
 static bool pressed(const PadState& s, int map)
 {
 	if (map == NONE) return false;
+	if (pressed(s, second(map))) return true;
+	map = first(map);
 	if (map & AXIS) return axis(s, map) > ((map & 0xFF) >= LEFT_TRIGGER ? PULLED : PUSHED);
 	return map < PAD_BUTTONS && s.buttons >> map & 1;
 }
@@ -74,7 +91,9 @@ void Pad_Convert(int player, const PadState& state, PADRAW* pad)
 	static unsigned waiting[2];
 	for (int b = 0; b < 16; b++)
 	{
-		if (known[player] && order[b] != last[player][b] && order[b] >= 0 && order[b] < PAD_BUTTONS) waiting[player] |= 1 << order[b];
+		const int now[2] = { first(order[b]), second(order[b]) };
+		for (int i = 0; i < 2; i++)
+			if (known[player] && order[b] != last[player][b] && now[i] >= 0 && now[i] < PAD_BUTTONS) waiting[player] |= 1 << now[i];
 		last[player][b] = order[b];
 	}
 	known[player] = true;

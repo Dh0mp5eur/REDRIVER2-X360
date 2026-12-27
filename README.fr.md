@@ -137,14 +137,14 @@ Ces images appartiennent à leurs ayants droit. Ce dépôt ne contient que leurs
 
 | Manette | En voiture | À pied |
 | --- | --- | --- |
-| Stick gauche | Tourner | Se déplacer (la croix aussi) |
+| Stick gauche ou croix | Tourner | Se déplacer |
 | RT | Accélérer | Avancer |
 | LT | Freiner, reculer | Reculer |
 | A | Frein à main | Agir, monter en voiture |
-| X | Faire patiner les roues | |
+| B | Faire patiner les roues | |
 | Y | Sortir de la voiture | Agir, monter en voiture |
 | Stick droit | Regarder à gauche ou à droite | Pareil |
-| B | Regarder derrière | Pareil |
+| X, ou stick droit vers le bas | Regarder derrière | Pareil |
 | LB | Braquer plus fort | |
 | RB | Klaxon, sirène | |
 | Back | Changer de vue | |

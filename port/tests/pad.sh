@@ -20,14 +20,15 @@ cat >"$T/drive" <<'D'
 580-600 40 righttrigger a
 600-620 80040 righttrigger+-leftx a+-leftx
 620-640 20050 righttrigger+a+leftx a+y+leftx
-640-652 44 righttrigger+leftshoulder a+leftshoulder
+640-652 8044 righttrigger+leftshoulder+dpleft a+leftshoulder+dpleft
 652-664 48 righttrigger+rightshoulder a+rightshoulder
 664-680 41 righttrigger+-rightx a+lefttrigger
 680-696 42 righttrigger+rightx a+righttrigger
-696-712 240 righttrigger+b a+leftstick
+696-704 240 righttrigger+x a+leftstick
+704-712 240 righttrigger+righty a+leftstick
 712-716 100 back back
 716-740 c0 righttrigger+lefttrigger a+x
-740-752 20 x b
+740-752 20 b b
 752-804 80 lefttrigger x
 804-812 400 y rightstick
 904-932 10000 -lefty -lefty
@@ -47,9 +48,9 @@ HOST_PAD360="$new" run pad-new new 250 & wait
 HOST_PAD360="$old" run pad-old old 250 &
 # handbrake held while pausing: must stay paused until the end
 HOST_PAD360="300-600:a 400-404:start" run pad-pause new 200 & wait
-# then A let go and pressed: Continue; or into the second line's page, B back from it, and Start
+# then A let go and pressed: Continue; or into the second line's page, and B twice
 HOST_PAD360="300-450:a 400-404:start 500-520:a" run pad-continue new 200 &
-HOST_PAD360="400-404:start 420-424:dpdown 440-444:a 470-474:b 500-504:start" run pad-back new 200 & wait
+HOST_PAD360="400-404:start 420-424:dpdown 440-444:a 470-474:b 500-504:b" run pad-back new 200 & wait
 }
 log="$(all)"; echo "$log"
 [ "$(grep -c '^pad-[a-z0-9]*: OK' <<<"$log")" = 6 ] || rc=1

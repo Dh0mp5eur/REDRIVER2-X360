@@ -137,14 +137,14 @@ These pictures belong to their respective owners. This repository contains only 
 
 | Controller | Driving | On foot |
 | --- | --- | --- |
-| Left stick | Steer | Move (the D-pad too) |
+| Left stick or D-pad | Steer | Move |
 | RT | Accelerate | Walk forward |
 | LT | Brake, reverse | Walk back |
 | A | Handbrake | Action, get in a car |
-| X | Wheelspin | |
+| B | Wheelspin | |
 | Y | Get out of the car | Action, get in a car |
 | Right stick | Look left or right | Same |
-| B | Look behind | Same |
+| X, or right stick down | Look behind | Same |
 | LB | Steer harder | |
 | RB | Horn, siren | |
 | Back | Change view | |
