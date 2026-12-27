@@ -158,7 +158,7 @@ The user saw no fault with 2 and preferred it. The log had vulkan4xenon's "depth
 
 2 samples are not offered: the PC's software Vulkan only does 1 and 4, so they could not be looked at.
 
-**Sharp texts** (`hdText` in `[render]`, 0 by default; branch `textes`, not tried on the console yet). REDRIVER2's fonts in `GFX/HQ` replace the discs' two fonts and the timer's digits (`utils/hqtext.cpp`, `pres.c`, `FEmain.c`). Without the files, or with 0, the discs' are used, and the pictures are the same as before to the byte (37 compared; the menu's shows the build's time).
+**Sharp texts** (`hdText` in `[render]`, 0 by default; branch `textes`, tried on the console on 27 December 2026). REDRIVER2's fonts in `GFX/HQ` replace the discs' two fonts and the timer's digits (`utils/hqtext.cpp`, `pres.c`, `FEmain.c`). Without the files, or with 0, the discs' are used, and the pictures are the same as before to the byte (37 compared; the menu's shows the build's time).
 
 - **Layout.** Every string is as wide as with the disc's font: its characters are narrowed or widened together, in one proportion. So `StringWidth`, centring and line breaks don't change, and nothing can overflow that didn't. REDRIVER2 used the new font's own widths, up to 1.7 times the old ones for some characters.
 - **Characters.** All those the six versions use are there but one: `fefont` has no apostrophe ("Centrer l'écran"), so its comma is raised. It has no `"`, `+` or `#` either; none of the menus on the discs uses them.
@@ -166,6 +166,7 @@ The user saw no fault with 2 and preferred it. The log had vulkan4xenon's "depth
 - **Memory.** Fonts are white, so only their alpha is kept, in `R8`, and the digits as grey and alpha, in `R8G8`: 384, 448 and 316 KB, 1.1 MB in all instead of 5.1. View swizzles give the shader the four channels.
 - **Shader**: `psx.frag` with `XV_FORMAT` 4. It discards empty pixels: a text drawn at once, as over the full-screen map, marks the stencil, which would keep the scene out of its characters' boxes.
 - `.fn2` and `.tga` headers are little-endian. The PC traces hash the pixels given to `GR_CreateRGBATexture`: menus, a mission, split screen and the map are the same in both byte orders with 1.
+- **On the console**, American discs: the texts are sharp. Alone in the city, at about 3,050 triangles, 16.1 ms of the graphics chip per frame and 18.0 ms idle, against 15.0 to 17.2 and 17.0 to 18.0 for nearby counts in the build before. Split screen was not measured.
 - Movie subtitles have a font of their own and don't change.
 - **Fonts.** The files are REDRIVER2's, unchanged. `font2` was rendered from Arial Black (commit `db22ff2b` holds `ariblk.ttf`, Monotype's); where `fefont` and `digits.tga` come from is written nowhere. The port's author chose to keep them as REDRIVER2 provides them.
 
@@ -292,6 +293,8 @@ RGH and JTAG consoles, 4:3 output, USB drives, the whole story. German, Italian,
 ### Known bugs
 
 **Automatic cameras of a replay watched right after playing.** The cause is known. `InitPadRecording` (`replays.c`) sets `PlayerWayRecordPtr` when a recording begins, but not in its `else` branch, when the replay is watched. The pointer is then still after the last waypoint, and `director.c` reads past them. In a replay saved on the console, the entries after the last waypoint held `0x7fff`, the mark `director.c` leaves on the waypoints it used. To do: put the pointer back to the first waypoint in that branch, then compare both PC versions and try it on the console. Loading a replay from a file does set the pointer; whether watching it a second time in a row is affected has not been checked.
+
+**The full-screen map is slow with `antialiasing=2`.** Measured on the console on 27 December 2026: 13.6 frames per second and 73 ms of the graphics chip while the map is open. The map sends its tiles while it draws: 30 uploads, so 32 passes a frame, and each pass begun again loads and averages the 4 samples in 3 bands. Before antialiasing, the same 32 passes held 30 frames per second. `hdText` is not the cause: on a PC, 0 and 1 both give 32 passes and 30 uploads. That antialiasing is the cause is deduced from this, not measured with the map at 0. To do: fewer passes in `DrawFullscreenMap`, which draws at the end of each column although only some of its 16 places are used, or the whole map in a texture of its own (`GR_CreateRGBATexture`).
 
 ### To check on the console
 
