@@ -11,7 +11,7 @@ The game isn't included. You need your own two discs, as raw .bin images, both o
   Italian:  SLES-02996 and SLES-12996
   Spanish:  SLES-02997 and SLES-12997
   American: SLUS-01161 and SLUS-01318
-The last four are tested on PC only.
+German, Italian and Spanish are tested on PC only, American only partly on the console.
 
 1. Copy the Driver2 folder to the console's hard drive. About 2.3 GB must be free.
 2. Copy your two .bin images into it, beside default.xex. Names of more than 42 characters don't fit on the
@@ -33,7 +33,7 @@ Le jeu n'est pas fourni. Il faut vos deux disques, en images brutes .bin, tous d
   italien :    SLES-02996 et SLES-12996
   espagnol :   SLES-02997 et SLES-12997
   américain :  SLUS-01161 et SLUS-01318
-Les quatre dernières sont testées sur PC seulement.
+L'allemand, l'italien et l'espagnol sont testés sur PC seulement, l'américain en partie seulement sur la console.
 
 1. Copiez le dossier Driver2 sur le disque dur de la console. Il faut environ 2,3 Go libres.
 2. Copiez-y vos deux images .bin, à côté de default.xex. La console refuse les noms de plus de 42 caractères :
