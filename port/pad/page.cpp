@@ -125,11 +125,10 @@ static void read_picture(Picture& p)
 	}
 }
 
-/* See pack() in page_art.py. */
-static void unpack_art(u8* out)
+void Page_Unpack(const u8* in, u8* out, int size)
 {
-	const u8* end = out + ART_SIZE;
-	for (const u8* in = s_art; out < end; )
+	const u8* end = out + size;
+	while (out < end)
 	{
 		int c = *in++;
 		if (c < 128) for (c++; c; c--) *out++ = *in++;
@@ -484,7 +483,7 @@ bool Page_Make(int page, unsigned char* car, unsigned char* tanner, unsigned cha
 	w.pictures[0].file = car;
 	w.pictures[1].file = tanner;
 	for (int i = 0; i < 2; i++) read_picture(w.pictures[i]);
-	unpack_art(w.art);
+	Page_Unpack(s_art, w.art, ART_SIZE);
 	memset(w.exact, 0, sizeof(w.exact));
 
 	const Picture& p = w.pictures[page];

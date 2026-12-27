@@ -996,6 +996,14 @@ void* DrawButton(u_char button, void *prim, int x, int y)
 	SPRT* sprt;
 	POLY_FT3* null;
 
+#ifdef PAD_PAGES
+	// [A] an Xbox 360 controller's; only the full-screen map has buttons in its texts
+	extern void* DrawMapButton(u_char button, void* prim, int x, int y);
+
+	if (gShowMap != 0)
+		return DrawMapButton(button, prim, x, y);
+#endif
+
 	btn = &button_textures[button - 128];
 	sprt = (SPRT*)prim;
 	 

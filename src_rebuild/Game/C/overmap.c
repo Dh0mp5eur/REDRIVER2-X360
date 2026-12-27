@@ -17,6 +17,10 @@
 #include "pad.h"
 #include "ASM/rnc_2.h"
 
+#ifdef PAD_PAGES
+#include "../../../port/pad/map_buttons.h"
+#endif
+
 struct MAPTEX
 {
 	short u, w, v, h;
@@ -1468,6 +1472,75 @@ void SetFullscreenMapMatrix(void)
 	gte_SetTransVector(&translate);
 }
 
+#ifdef PAD_PAGES
+// [A] the drawing of each map action, or -1
+static int mapButtons[MAP_ACTIONS] = { -1, -1, -1 };
+
+// [A] "\x80 Back \x81 Rotation \x8a Move", with the buttons that do it according to config.ini.
+// They are put where the map's tiles were: those are drawn by now, and loaded again each time.
+static void SetupMapButtons(char* str)
+{
+	static const char symbols[MAP_ACTIONS] = { '\x80', '\x81', '\x8a' };
+	const int texts[MAP_ACTIONS] = { GTXT_Back, GTXT_Rotation, GTXT_Move };
+	RECT16 rect;
+	int i, first;
+
+	first = 1;
+	*str = 0;
+
+	for (i = 0; i < MAP_ACTIONS; i++)
+	{
+		mapButtons[i] = MapButton_Find(i);
+
+		// no button does it
+		if (mapButtons[i] < 0)
+			continue;
+
+		u_char* art = (u_char*)MapButton_Art(mapButtons[i]);
+
+		// three quarters for the drawings, the last one for their colours
+		setRECT(&rect, MapRect.x + MapSegmentPos[0].x / 4 + 16, MapRect.y + MapSegmentPos[0].y + 64 + i, 16, 1);
+		LoadImage(&rect, (u_long*)art);
+
+		setRECT(&rect, MapRect.x + MapSegmentPos[0].x / 4 + (i & 1) * 16, MapRect.y + MapSegmentPos[0].y + (i >> 1) * 64, 16, 64);
+		LoadImage(&rect, (u_long*)(art + MAP_BUTTON_COLORS));
+
+		str += sprintf(str, first ? "%c %s" : " %c %s", symbols[i], G_LTXT(texts[i]));
+		first = 0;
+	}
+
+	DrawSync(0);
+}
+
+// [A] in place of the disc's 23x23 picture, with the same middle
+void* DrawMapButton(u_char button, void* prim, int x, int y)
+{
+	POLY_FT4* poly = (POLY_FT4*)prim;
+	const int i = button == 0x8a ? MAP_MOVE : button - 0x80;
+
+	if (i < 0 || i >= MAP_ACTIONS || mapButtons[i] < 0)
+		return prim;
+
+	// square on a 16:9 screen, whose height has SCREEN_H lines
+	const float w = MapButton_Width(mapButtons[i]) / 8.0f;
+	const float h = MapButton_Width(mapButtons[i]) * SCREEN_H / 240 / 8.0f;
+	const float x0 = x + 11.5f - w / 2, y0 = y - 3 + 11.5f - h / 2;
+
+	setPolyFT4(poly);
+	setSemiTrans(poly, 1);
+	setRGB0(poly, 128, 128, 128);
+	setXYWH(poly, x0, y0, w, h);
+	setUVWH(poly, MapSegmentPos[0].x + (i & 1) * 64, MapSegmentPos[0].y + (i >> 1) * 64, 63, 63);
+
+	poly->clut = GetClut(MapRect.x + MapSegmentPos[0].x / 4 + 16, MapRect.y + MapSegmentPos[0].y + 64 + i);
+	poly->tpage = MapTPage;
+
+	DrawPrim(poly);
+
+	return poly + 1;
+}
+#endif
+
 // [D] [T]
 void DrawFullscreenMap(void)
 {
@@ -1802,7 +1875,11 @@ void DrawFullscreenMap(void)
 	SetTextColour(128, 128, 128);
 
 	// print string with special characters representing some images inserted into it
+#ifdef PAD_PAGES
+	SetupMapButtons(str);
+#else
 	sprintf(str, "\x80 %s \x81 %s \x8a %s", G_LTXT(GTXT_Back), G_LTXT(GTXT_Rotation), G_LTXT(GTXT_Move));
+#endif
 	PrintStringCentred(str, SCREEN_H - 30); // 226
 }
 

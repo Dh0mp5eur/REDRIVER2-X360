@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Usage: page_art.py. Draws the Xbox 360 controller and the buttons of the options' controller
-pages, and writes page_art.h, which page.cpp unpacks. Needs Pillow. Nothing here is from the discs."""
+"""Usage: page_art.py. Draws the Xbox 360 controller and the buttons of the options' controller pages, and
+the buttons of the full-screen map; writes page_art.h and map_art.h, which page.cpp and map_buttons.cpp
+unpack. Needs Pillow. Nothing here is from the discs."""
 import pathlib
-from PIL import Image, ImageChops, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageStat
 
 K = 4  # drawn four times as large, then reduced
 # The part of the 640x512 page drawn over; page.cpp has the same numbers.
@@ -134,6 +135,32 @@ def controller():
     return c.done()
 
 
+def plate(c, name):
+    """LB, RB, LT, RT."""
+    c.box(-13, -9, 13, 9, 4, (30, 30, 26))
+    c.box(-12, -8, 12, 8, 3.5, (172, 172, 168))
+    c.box(-11, -7, 11, 7, 3, (72, 72, 68))
+    for letter, x in zip(name, (-4.6, 4.8)):
+        c.letter(letter, x, 0, 3.8, 4.4, 2)
+
+
+def stick(c, name, x=0, y=0):
+    for r, g in (11, 170), (9.6, 30), (7.6, 84):
+        c.disc(x, y, r, (g, g, g - 4))
+    c.letter(name, x, y, 3.6, 3.8, 1.5)
+
+
+def dpad(c, x=0, y=0):
+    c.cross(x, y, 11, 4.6, (30, 30, 26))
+    c.cross(x, y, 10, 3.6, (172, 172, 168))
+
+
+def back_start(c, side):
+    c.box(-12, -7.5, 12, 7.5, 7.5, (30, 30, 26))
+    c.box(-11, -6.5, 11, 6.5, 6.5, (150, 150, 146))
+    c.arrow(0, 0, side, 0, 5, (30, 30, 26))
+
+
 def buttons():
     """In page.cpp's order."""
     cells = []
@@ -145,25 +172,12 @@ def buttons():
         for name in "ABXY":
             cell().button(name, 0, 0, r)
     for name in "LB", "RB", "LT", "RT":
-        c = cell()
-        c.box(-13, -9, 13, 9, 4, (30, 30, 26))
-        c.box(-12, -8, 12, 8, 3.5, (172, 172, 168))
-        c.box(-11, -7, 11, 7, 3, (72, 72, 68))
-        for letter, x in zip(name, (-4.6, 4.8)):
-            c.letter(letter, x, 0, 3.8, 4.4, 2)
+        plate(cell(), name)
     for name in "LR":
-        c = cell()
-        for r, g in (11, 170), (9.6, 30), (7.6, 84):
-            c.disc(0, 0, r, (g, g, g - 4))
-        c.letter(name, 0, 0, 3.6, 3.8, 1.5)
-    c = cell()
-    c.cross(0, 0, 11, 4.6, (30, 30, 26))
-    c.cross(0, 0, 10, 3.6, (172, 172, 168))
+        stick(cell(), name)
+    dpad(cell())
     for side in -1, 1:
-        c = cell()
-        c.box(-12, -7.5, 12, 7.5, 7.5, (30, 30, 26))
-        c.box(-11, -6.5, 11, 6.5, 6.5, (150, 150, 146))
-        c.arrow(0, 0, side, 0, 5, (30, 30, 26))
+        back_start(cell(), side)
     for dx, dy in (-1, 0), (1, 0), (0, -1), (0, 1):
         c = cell()
         c.arrow(0, 0, dx, dy, 6.4, (20, 20, 16))
@@ -216,6 +230,65 @@ def pack(data):
     return bytes(out)
 
 
+def map_buttons():
+    """For the full-screen map, in map_buttons.cpp's order: 64x64, 4 bits, each after its own 16 colours, as the
+    PlayStation's video memory has them. 0 is transparent, 1 the edge, half transparent."""
+    global K
+    K, before = 32, K
+    data = b""
+
+    def add(size, draw):
+        nonlocal data
+        c = Canvas(size, size, size / 2, size / 2)
+        draw(c)
+        im = c.im.resize((64, 64), Image.BOX)
+        rgb, alpha = im.convert("RGB"), im.getchannel("A")
+        solid, edge = alpha.point(lambda v: 255 * (v >= 176)), alpha.point(lambda v: 255 * (64 <= v < 176))
+        # Colours are chosen among the solid pixels only.
+        pixels = [p for p, a in zip(rgb.getdata(), solid.getdata()) if a]
+        row = Image.new("RGB", (len(pixels), 1))
+        row.putdata(pixels)
+        table = row.quantize(14, method=Image.MEDIANCUT, kmeans=3, dither=Image.NONE)
+        indices = rgb.quantize(palette=table, dither=Image.NONE).tobytes()
+        colors = [tuple((table.getpalette() + [0] * 42)[i * 3:i * 3 + 3]) for i in range(14)]
+        colors.insert(0, tuple(int(v) for v in ImageStat.Stat(rgb, edge).mean))
+        words = [0] + [sum(min(31, (v + 4) // 8) << 5 * i for i, v in enumerate(c)) for c in colors]
+        words[1] |= 0x8000
+        assert all(words[1:3])
+        data += b"".join(w.to_bytes(2, "little") for w in words)
+        p = [2 + i if s else 1 if e else 0 for i, s, e in zip(indices, solid.tobytes(), edge.tobytes())]
+        data += bytes(a | b << 4 for a, b in zip(p[::2], p[1::2]))
+
+    for name in "ABXY":
+        add(28, lambda c: c.button(name, 0, 0, 12))
+    for name in "LB", "RB", "LT", "RT":
+        add(28, lambda c: plate(c, name))
+    for name in "LR":
+        add(28, lambda c: stick(c, name))
+    add(23, dpad)
+    for side in -1, 1:
+        add(28, lambda c: back_start(c, side))
+    for draw in (lambda *at: stick(at[0], "L", *at[1:])), (lambda *at: stick(at[0], "R", *at[1:])), dpad:
+        for dx, dy in (-1, 0), (1, 0), (0, -1), (0, 1):  # pushed that way
+            def pushed(c):
+                draw(c, -4.5 * dx, -4.5 * dy)
+                c.arrow(9.8 * dx, 9.8 * dy, dx, dy, 5.9, (20, 20, 16))
+                c.arrow(9.8 * dx, 9.8 * dy, dx, dy, 4.3, (246, 246, 246))
+            add(32, pushed)
+    K = before
+    return data
+
+
+def write(name, size, data, *more):
+    packed = pack(data)
+    lines = [",".join(map(str, packed[i:i + 40])) + "," for i in range(0, len(packed), 40)]
+    (pathlib.Path(__file__).parent / name).write_text(
+        "/* Made by page_art.py: don't edit. */\n"
+        f"enum {{ {size} = {len(data)} }};\n" + "".join(more) +
+        f"static const unsigned char s_art[{len(packed)}] = {{\n" + "\n".join(lines) + "\n};\n")
+    print(f"{name}: {len(data)} bytes, {len(packed)} packed")
+
+
 def main():
     pad, column = controller(), buttons()
     both = Image.new("RGB", (W + CELL, max(H, CELL * CELLS)))
@@ -232,14 +305,8 @@ def main():
         color = both.crop((x, 0, x + im.width, im.height)).tobytes()
         data += bytes(c if a else 0 for c, a in zip(color, alpha)) + alpha
     data += shadow()
-    packed = pack(data)
-    lines = [",".join(map(str, packed[i:i + 40])) + "," for i in range(0, len(packed), 40)]
-    (pathlib.Path(__file__).parent / "page_art.h").write_text(
-        "/* Made by page_art.py: don't edit. */\n"
-        f"enum {{ ART_SIZE = {len(data)} }};\n"
-        f"static const unsigned char s_artPalette[192] = {{ {','.join(map(str, palette))} }};\n"
-        f"static const unsigned char s_art[{len(packed)}] = {{\n" + "\n".join(lines) + "\n};\n")
-    print(f"{len(data)} bytes, {len(packed)} packed")
+    write("page_art.h", "ART_SIZE", data, f"static const unsigned char s_artPalette[192] = {{ {','.join(map(str, palette))} }};\n")
+    write("map_art.h", "MAP_ART_SIZE", map_buttons())
 
 
 if __name__ == "__main__":

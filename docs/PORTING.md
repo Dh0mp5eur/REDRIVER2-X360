@@ -68,6 +68,7 @@ Each script explains itself in its first lines.
 | `port/tests/trace.sh NAME FRAMES [game arguments]` | One scenario |
 | `port/tests/pad.sh` | The controller's layouts, and the pause menu with buttons held |
 | `port/tests/pages.sh [DRIVER2 folders]` | The options' controller pages, for three layouts, then in the game; look at `build-host/pages/` |
+| `port/tests/map.sh [DRIVER2 folders]` | The buttons under the full-screen map: the right one for any layout, then in the game |
 | `port/tests/gpu.sh` | What the primitive parser gives the renderer |
 | `port/tests/video.sh` | Every movie |
 | `port/tests/prepare.sh IMAGES` | The first start's work for every version whose discs are given, stopped and resumed, and what it refuses |
@@ -141,6 +142,12 @@ Read xSDK's `docs/PITFALLS.md` before changing the renderer. ctr360 also has an 
 - `s_versions` holds, for each of the six versions, the sum of both files and where each text is. Other pictures are shown as they are. A text too long for its place is cut in two there.
 - The controller and the buttons are drawn by `page_art.py` (needs Pillow), which writes `page_art.h`. The buttons are flat: the page has one shade of each colour, others would be dithered.
 - Some letters lie on the PlayStation's pad in the pictures, which is as light as their edges: they come out a little rougher.
+
+**Full-screen map.** The texts under the map (`DrawFullscreenMap` in `overmap.c`) had pictures of the triangle, the circle and the D-pad, the only ones in the game's texts. `port/pad/map_buttons.cpp` chooses the Xbox 360 control that really does each action, following the mapping in use, `[controls_menu]`; `DrawButton` puts it in the same place.
+
+- Back is the triangle's control or, if it has none, the cross's, which closes the map too. An action without any control is left out, with its text. Moving shows the D-pad, a stick if that does it instead, or else one of the controls.
+- The drawings come from `page_art.py` too (`map_art.h`): 64×64, 4 bits, 16 colours each, about a pixel of the drawing for a pixel of the screen. One of the colours is half transparent, for the edges.
+- They need no room of their own in video memory: they go where the map's 16 tiles were, once these are drawn. The map loads its tiles again for each frame, and `InitOverheadMap` when it closes.
 
 **Movies.** The discs' `.STR` files are played as they are: 320×192 at 25 pictures per second on the European discs, 320×176 at 30 on the American ones, one sector in 16 for sound. The rate is measured on the first pictures (`Str_Rate`), so it is right for a second language too. `str.cpp` decodes, `movie.cpp` plays. The sound is the clock, and late pictures are dropped. Everything runs in the game's thread. If a slow drive makes pictures jump, reading in another thread is the thing to try (`read_more`). The text is shared with the PC version, in `VideoText.cpp`; `VideoPlayer.cpp`, the PC's player, was reduced to match and **has not been compiled since**.
 
@@ -245,12 +252,15 @@ RGH and JTAG consoles, 4:3 output, USB drives, the whole story. German, Italian,
 
 **Controller pages** (section 5): tried on the console on 27 December 2026 with the American discs. The other versions' pages were only looked at on a PC.
 
+**Full-screen map's buttons** (section 5): seen on a PC with the six versions, not on the console yet.
+
 **European discs at 30** (`fps30=1`): tried on the console on 27 December 2026 with French discs, in Chicago: 30.0 alone, at least 10.9 ms idle; split screen as above. Not tried: cutscenes' voices past their scene (heard to the end on a PC, mission 30), and the other languages.
 
 ### Possible improvements
 
 - **Progressive pedals.** The game's pedals are buttons, and replays record the pad (`cjpRecord` in `replays.c`): old ones must still play the same. The two low bits of a recorded pad (L2, R2) are dropped, so they are free.
-- **Other mentions of the PlayStation's pad.** `EN_GAME.LTXT` and the other languages say "Insert Controller in Port 1". Other places have not been searched.
+- **Other mentions of the PlayStation.** Everything was searched on 27 December 2026. Left on purpose: the replay editor's icons ("PS" for the automatic camera, a memory card for saving) and the main menu's message without a controller, "Insert Controller in Port 1", in English in every language (`FEmain.c`).
+- **The full-screen map does not cover the whole 16:9 picture**: the game shows on the right, and above depending on where the player is.
 - **More than 30 frames per second**, to be studied. Speeding up the steps would speed up the game, so extra pictures must be drawn between two steps, with positions in between for cars, camera, pedestrians and effects. On a 60 Hz output, only 60 is regular. One step and two drawings would have to fit in 33 ms, but on 27 December 2026 one of each took about 20 ms on average alone in Chicago, up to 27, and up to 32 in split screen. First measure the step and the drawing separately, then see what the processor can save (section 7). Split screen looks out of reach.
 - **Better graphics**, to be studied. The renderer already has perspective-correct textures, a depth buffer and bilinear filtering, and draws one sample per pixel. The processor is the limit, not the graphics chip (section 7), so look first at what costs the processor nothing, such as antialiasing. Measure split screen in Chicago before and after.
 - **PsyCross commits not taken**, to evaluate: `9be6c35` (colour of untextured shapes) and `7f238ef` (`rand()` as on the PlayStation; it may change how replays play).

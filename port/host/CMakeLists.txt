@@ -68,6 +68,14 @@ target_compile_definitions(page-test PRIVATE ${GAME_DEFINITIONS})
 target_compile_options(page-test PRIVATE ${GAME_OPTIONS} -O1 -fno-pie)
 target_link_options(page-test PRIVATE -static -no-pie)
 
+# The full-screen map's buttons, run on both by port/tests/map.sh.
+add_executable(map-test ${CMAKE_CURRENT_SOURCE_DIR}/../tests/map_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/../pad/map_buttons.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/../pad/page.cpp ${CMAKE_CURRENT_SOURCE_DIR}/../pad/pad.cpp)
+target_include_directories(map-test PRIVATE ${GAME_INCLUDES})
+target_compile_definitions(map-test PRIVATE ${GAME_DEFINITIONS})
+target_compile_options(map-test PRIVATE ${GAME_OPTIONS} -O1 -fno-pie)
+target_link_options(map-test PRIVATE -static -no-pie)
+
 # Movie decoder, run on both by port/tests/video.sh.
 add_executable(str-test ${CMAKE_CURRENT_SOURCE_DIR}/../tests/str_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/../video/str.cpp)
 target_include_directories(str-test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/..)
