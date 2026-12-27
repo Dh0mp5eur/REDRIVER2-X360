@@ -581,6 +581,10 @@ int main(int argc, char** argv)
 		ini_sget(config, "render", "pgxpTextureMapping", "%d", &g_cfg_pgxpTextureCorrection);
 		ini_sget(config, "render", "pgxpZbuffer", "%d", &g_cfg_pgxpZBuffer);
 		ini_sget(config, "render", "bilinearFiltering", "%d", &g_cfg_bilinearFiltering);
+#ifdef RENDERER_VK
+		extern int g_cfg_antialiasing;
+		ini_sget(config, "render", "antialiasing", "%d", &g_cfg_antialiasing);
+#endif
 
 		// configure host game
 		ini_sget(config, "game", "drawDistance", "%d", &gDrawDistance);

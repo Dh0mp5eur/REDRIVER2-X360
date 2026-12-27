@@ -18,6 +18,7 @@ done; done
 variant psx.frag psx_6.frag '#define XV_FORMAT 3\n#define XV_FILTER 0'
 variant quad.frag quad_0.frag '#define XV_MODE 0'
 variant quad.frag quad_1.frag '#define XV_MODE 1'
+variant quad.frag quad_2.frag '#define XV_MODE 2'
 printf '#!/bin/sh\nexec "%s" -Os "$@"\n' "$DEPS/toolchain/bin/glslang" >"$OUT/glslang.sh"
 chmod +x "$OUT/glslang.sh"
 make -s -C "$DEPS/xsdk" TOOLCHAIN="$DEPS/toolchain/bin/powerpc-xsdk-elf-" build/host/libxsc.so
