@@ -167,7 +167,7 @@ The user saw no fault with 2 and preferred it. The log had vulkan4xenon's "depth
 - **Shader**: `psx.frag` with `XV_FORMAT` 4. It discards empty pixels: a text drawn at once, as over the full-screen map, marks the stencil, which would keep the scene out of its characters' boxes.
 - `.fn2` and `.tga` headers are little-endian. The PC traces hash the pixels given to `GR_CreateRGBATexture`: menus, a mission, split screen and the map are the same in both byte orders with 1.
 - Movie subtitles have a font of their own and don't change.
-- **Licence, to settle before turning this on for players.** `font2` was rendered from Arial Black: commit `db22ff2b` holds `ariblk.ttf`, "© 2016 The Monotype Corporation", "Microsoft supplied font". Where `fefont` (a Compacta look-alike) and `digits.tga` come from is written nowhere. Upstream's MIT licence can't cover them. They have been in the repository since the fork, and in the archives of v0.9 to v0.11, which don't use them.
+- **Fonts.** The files are REDRIVER2's, unchanged. `font2` was rendered from Arial Black (commit `db22ff2b` holds `ariblk.ttf`, Monotype's); where `fefont` and `digits.tga` come from is written nowhere. The port's author chose to keep them as REDRIVER2 provides them.
 
 The game reads the picture back in one place, for the sun's glare (`sky.c`). It gets the pixels two frames late, without waiting.
 
