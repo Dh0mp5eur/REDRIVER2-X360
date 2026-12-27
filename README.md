@@ -29,7 +29,7 @@ This is an unofficial, fan-made port. REDRIVER2's own README is kept in [README.
 | Las Vegas, Rio | Tested |
 | English and French discs | Tested, with their preparation on the console |
 | German, Italian and Spanish discs | **Tested on PC only** |
-| American discs (NTSC) | The start of the story, Take A Ride and split screen in Chicago hold 30 frames per second on the console; the rest is **tested on PC only** |
+| American discs (NTSC) | The start of the story, and Take A Ride in Chicago hold 30 frames per second on the console, split screen 23 to 30; the rest is **tested on PC only** |
 | Whole story | Beginning tested on the console; the first seconds of 21 missions checked on PC |
 | Japanese discs, and first editions of the others | Not tried |
 
@@ -207,7 +207,7 @@ The file is shared with REDRIVER2 on PC, so window, keyboard and disc image sett
 - **To change the language of the discs,** delete `DRIVER2/` on the console, copy the one from `data/` again and add the two new `.bin` files.
 - **Menus and other texts are in two different languages.** Menus, voices, movies and missions come from your discs; the other texts follow the console's language. Set the console to the language of your discs.
 - **Voices heard in the city only have subtitles in English.** The discs have none. The English ones come from REDRIVER2.
-- **Split screen slows down a little.** The busiest scenes of Chicago go down to about 24.5 frames per second.
+- **Split screen slows down a little.** The busiest scenes of Chicago go down to about 24.5 frames per second with European discs. At 30 frames per second (American discs, or `fps30=1`), they go down to about 23.
 - **A movie doesn't play.** A missing movie is skipped: check `DRIVER2/FMV/` on the console.
 - **Anything else:** [open an issue](https://github.com/Dh0mp5eur/REDRIVER2-X360/issues) with the city or mission, how to reproduce the problem, and the `default.log` written beside `default.xex`. It describes the last session.
 

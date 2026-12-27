@@ -29,7 +29,7 @@ C'est un portage non officiel, fait par un fan. Le README d'origine de REDRIVER2
 | Las Vegas, Rio | Testé |
 | Disques français et anglais | Testé, avec leur préparation sur la console |
 | Disques allemands, italiens et espagnols | **Testé sur PC seulement** |
-| Disques américains (NTSC) | Le début de l'histoire, la balade et l'écran partagé à Chicago tiennent 30 images par seconde sur la console ; le reste est **testé sur PC seulement** |
+| Disques américains (NTSC) | Le début de l'histoire, et la balade à Chicago tiennent 30 images par seconde sur la console, l'écran partagé de 23 à 30 ; le reste est **testé sur PC seulement** |
 | Histoire complète | Début testé sur la console ; premières secondes de 21 missions vérifiées sur PC |
 | Disques japonais, et premières éditions des autres | Non essayé |
 
@@ -207,7 +207,7 @@ Le fichier est commun avec REDRIVER2 sur PC : les réglages de fenêtre, de clav
 - **Pour changer la langue des disques,** supprimez `DRIVER2/` sur la console, copiez à nouveau celui de `data/` et ajoutez les deux nouveaux `.bin`.
 - **Les menus et les autres textes sont dans deux langues différentes.** Les menus, voix, vidéos et missions viennent de vos disques ; les autres textes suivent la langue de la console. Réglez la console dans la langue de vos disques.
 - **Les voix entendues en ville n'ont de sous-titres qu'en anglais.** Les disques n'en ont pas. Les sous-titres anglais viennent de REDRIVER2.
-- **L'écran partagé ralentit un peu.** Les scènes les plus chargées de Chicago descendent à environ 24,5 images par seconde.
+- **L'écran partagé ralentit un peu.** Les scènes les plus chargées de Chicago descendent à environ 24,5 images par seconde avec les disques européens. À 30 images par seconde (disques américains, ou `fps30=1`), elles descendent à environ 23.
 - **Une vidéo ne se lance pas.** Une vidéo absente est passée : vérifiez `DRIVER2/FMV/` sur la console.
 - **Autre chose :** [ouvrez un ticket](https://github.com/Dh0mp5eur/REDRIVER2-X360/issues) en indiquant la ville ou la mission, comment reproduire le problème, et en joignant le fichier `default.log` créé à côté de `default.xex`. Il décrit la dernière partie.
 
