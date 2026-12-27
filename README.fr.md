@@ -198,6 +198,7 @@ Modifiez `config.ini`, à côté de `default.xex`, puis relancez le jeu. Les ré
 | Section | Réglage | Effet |
 | --- | --- | --- |
 | `[render]` | `bilinearFiltering` | `1` lisse les textures, `0` les laisse nettes |
+| `[render]` | `antialiasing` | Lissage des contours. `2`, par défaut : 4 échantillons par pixel, les textures et les textes restent nets. `1` : lisse toute l'image finie, textes et vidéos compris. `0` : aucun. `2` aussi si votre `config.ini` n'a pas cette ligne |
 | `[game]` | `drawDistance` | Distance d'affichage de la ville, de 441 à 1800 |
 | `[game]` | `fieldOfView` | Champ de vision, de 128 à 384 ; 256 par défaut |
 | `[game]` | `dynamicLights` | `1` active l'éclairage dynamique des lampadaires |

@@ -125,7 +125,7 @@ Traps of the console's chip, none of which show on a PC:
 - **Uploads are aligned** to 8 pixels, and 4 KB in memory. Otherwise vulkan4xenon does them with the processor, very slowly.
 - Shaders have no bitwise operations: use arithmetic.
 
-**Antialiasing** (`antialiasing` in `config.ini`'s `[render]`, 0 by default; branch `lissage`; tried on the console on 27 December 2026):
+**Antialiasing** (`antialiasing` in `config.ini`'s `[render]`, 2 by default, in the file and in the code when the line is missing; tried on the console on 27 December 2026):
 
 - **1**: ctr360's edge smoothing. One more shader when the finished picture is copied to the display. It smooths everything, texts and movies included, and softens fine detail.
 - **2**: 4 samples per pixel, averaged by the chip into the picture. Textures and texts stay sharp; edges cut out in a texture (trees) stay jagged.
@@ -289,6 +289,6 @@ RGH and JTAG consoles, 4:3 output, USB drives, the whole story. German, Italian,
 - **Other mentions of the PlayStation.** Everything was searched on 27 December 2026. Left on purpose: the replay editor's icons ("PS" for the automatic camera, a memory card for saving) and the main menu's message without a controller, "Insert Controller in Port 1", in English in every language (`FEmain.c`).
 - **The full-screen map does not cover the whole 16:9 picture**: the game shows on the right, and above depending on where the player is.
 - **More than 30 frames per second**, to be studied. Speeding up the steps would speed up the game, so extra pictures must be drawn between two steps, with positions in between for cars, camera, pedestrians and effects. On a 60 Hz output, only 60 is regular. One step and two drawings would have to fit in 33 ms, but on 27 December 2026 one of each took about 20 ms on average alone in Chicago, up to 27, and up to 32 in split screen. First measure the step and the drawing separately, then see what the processor can save (section 7). Split screen looks out of reach.
-- **Better graphics**, to be studied. The renderer already has perspective-correct textures, a depth buffer and bilinear filtering, and draws one sample per pixel. The processor is the limit, not the graphics chip (section 7), so look first at what costs the processor nothing. Antialiasing was tried on the branch `lissage` (section 4), not merged yet: on a PC, 0 gives the same 34 pictures as before to the byte. Left to try with it: places above 8,000 triangles, the other cities, the sun's glare.
+- **Better graphics**, to be studied. The renderer already has perspective-correct textures, a depth buffer and bilinear filtering, and draws one sample per pixel. The processor is the limit, not the graphics chip (section 7), so look first at what costs the processor nothing. Antialiasing is in, on by default (section 4): on a PC, 0 gives the same 34 pictures as before to the byte. Left to try with it on the console: places above 8,000 triangles, the other cities, the sun's glare.
 - **PsyCross commits not taken**, to evaluate: `9be6c35` (colour of untextured shapes) and `7f238ef` (`rand()` as on the PlayStation; it may change how replays play).
 - **Omni360's Store** has a page of ports, with covers. Its maintainer adds them, with the port author's agreement.

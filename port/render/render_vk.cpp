@@ -52,7 +52,7 @@ TextureID g_whiteTexture = 2, g_vramTexture = 1;
 int g_windowWidth = RENDER_W, g_windowHeight = RENDER_H;	/* gives the picture's shape, not its size */
 int g_dbg_wireframeMode, g_dbg_texturelessMode;
 int g_cfg_pgxpTextureCorrection = 1, g_cfg_pgxpZBuffer = 1, g_cfg_bilinearFiltering = 1;
-int g_cfg_antialiasing;		/* config.ini's: 0 none, 1 ctr360's edge smoothing, 2 four samples a pixel */
+int g_cfg_antialiasing = 2;	/* config.ini's: 0 none, 1 ctr360's edge smoothing, 2 four samples a pixel */
 unsigned short vram[VRAM_WIDTH * VRAM_HEIGHT];
 
 #define PSX_SCREEN_ASPECT (240.0f / 320.0f)

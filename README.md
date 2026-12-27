@@ -198,6 +198,7 @@ Edit `config.ini` beside `default.xex`, then restart the game. The most useful s
 | Section | Setting | Effect |
 | --- | --- | --- |
 | `[render]` | `bilinearFiltering` | `1` smooths textures, `0` keeps them sharp |
+| `[render]` | `antialiasing` | Smoother edges. `2`, the default: 4 samples per pixel, textures and texts stay sharp. `1`: smooths the whole finished picture, texts and movies too. `0`: none. Also `2` if your `config.ini` has no such line |
 | `[game]` | `drawDistance` | How far the city is drawn, 441 to 1800 |
 | `[game]` | `fieldOfView` | 128 to 384; 256 is the default |
 | `[game]` | `dynamicLights` | `1` turns on dynamic street lights |
