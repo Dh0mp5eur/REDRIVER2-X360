@@ -59,7 +59,8 @@ unsigned short vram[VRAM_WIDTH * VRAM_HEIGHT];
 
 enum { PASS_MAIN, PASS_COLOR, PASS_SWAP, PASS_KINDS };	/* what a pipeline draws into */
 enum { MAIN_LOAD, MAIN_CLEAR_DEPTH, MAIN_CLEAR, COLOR_LOAD, COLOR_CLEAR, SWAP_PASS, PASSES };
-enum { SHADER_FLAT = 6, SHADER_COPY = 7, SHADER_PACK = 8, SHADER_SMOOTH = 9, FRAGMENT_SHADERS = 10 };
+enum { SHADER_FLAT = 6, SHADER_COPY = 7, SHADER_PACK = 8, SHADER_SMOOTH = 9,
+	SHADER_COVER = 10 /* and the texture's format */, FRAGMENT_SHADERS = 13 };
 
 struct Buffer { VkBuffer buffer; VkDeviceMemory memory; unsigned char* map; };
 struct Target
@@ -283,7 +284,9 @@ static void create_shaders()
 		{ psx_2_frag_spirv, PSX_2_FRAG_SPIRV_BYTES }, { psx_3_frag_spirv, PSX_3_FRAG_SPIRV_BYTES },
 		{ psx_4_frag_spirv, PSX_4_FRAG_SPIRV_BYTES }, { psx_5_frag_spirv, PSX_5_FRAG_SPIRV_BYTES },
 		{ psx_6_frag_spirv, PSX_6_FRAG_SPIRV_BYTES }, { quad_0_frag_spirv, QUAD_0_FRAG_SPIRV_BYTES },
-		{ quad_1_frag_spirv, QUAD_1_FRAG_SPIRV_BYTES }, { quad_2_frag_spirv, QUAD_2_FRAG_SPIRV_BYTES } };
+		{ quad_1_frag_spirv, QUAD_1_FRAG_SPIRV_BYTES }, { quad_2_frag_spirv, QUAD_2_FRAG_SPIRV_BYTES },
+		{ psx_cover_0_frag_spirv, PSX_COVER_0_FRAG_SPIRV_BYTES }, { psx_cover_1_frag_spirv, PSX_COVER_1_FRAG_SPIRV_BYTES },
+		{ psx_cover_2_frag_spirv, PSX_COVER_2_FRAG_SPIRV_BYTES } };
 	VkShaderModuleCreateInfo info = {};
 	info.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
 	info.codeSize = PSX_VERT_SPIRV_BYTES; info.pCode = psx_vert_spirv;
@@ -302,7 +305,7 @@ static VkPipeline pipeline(int kind, int shader, BlendMode blend, bool depth, bo
 	VkPipeline* cached = &v.pipelines[kind][shader][blend][depth][drawPrim];
 	if (*cached) return *cached;
 
-	const bool quad = shader >= SHADER_COPY;
+	const bool cover = shader >= SHADER_COVER, quad = shader >= SHADER_COPY && !cover;
 	VkPipelineShaderStageCreateInfo stages[2] = {};
 	stages[0].sType = stages[1].sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
 	stages[0].stage = VK_SHADER_STAGE_VERTEX_BIT; stages[0].module = v.vertexShaders[quad];
@@ -331,6 +334,7 @@ static VkPipeline pipeline(int kind, int shader, BlendMode blend, bool depth, bo
 	raster.cullMode = VK_CULL_MODE_NONE; raster.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
 	VkPipelineMultisampleStateCreateInfo samples = {};
 	samples.sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO; samples.rasterizationSamples = kind == PASS_MAIN ? v.samples : VK_SAMPLE_COUNT_1_BIT;
+	samples.alphaToCoverageEnable = cover;
 
 	/* Primitives drawn alone (DrawPrim) mark the stencil; an ordering table's keep off them. */
 	VkPipelineDepthStencilStateCreateInfo ds = {};
@@ -1051,7 +1055,9 @@ void GR_DrawTriangles(int start, int triangles)
 	const bool plain = v.texture == g_whiteTexture || v.format == TF_32_BIT_RGBA || g_dbg_texturelessMode;
 	/* Page format 3 is 16-bit too, on a PSX. */
 	const int format = v.format > TF_16_BIT ? TF_16_BIT : v.format;
-	const int shader = plain ? SHADER_FLAT : format * 2 + (g_cfg_bilinearFiltering != 0);
+	/* Outlines cut out in a texture: blended draws use alpha already, so opaque ones only. */
+	const bool cover = !plain && to == &v.main && v.samples != VK_SAMPLE_COUNT_1_BIT && v.blend == BM_NONE && g_cfg_bilinearFiltering;
+	const int shader = plain ? SHADER_FLAT : cover ? SHADER_COVER + format : format * 2 + (g_cfg_bilinearFiltering != 0);
 	const bool depth = to == &v.main && v.blend == BM_NONE && g_cfg_pgxpZBuffer;
 	const VkRect2D view = v.offscreen ? rect2d(0, 0, v.offRect.w, v.offRect.h) : rect2d(0, 0, RENDER_W, RENDER_H);
 	bind(pipeline(to->kind, shader, v.blend, depth, v.drawPrim != 0), v.vram.set, v.offscreen ? &v.offScreen : &v.onScreen,

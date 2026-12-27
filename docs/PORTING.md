@@ -128,7 +128,7 @@ Traps of the console's chip, none of which show on a PC:
 **Antialiasing** (`antialiasing` in `config.ini`'s `[render]`, 2 by default, in the file and in the code when the line is missing; tried on the console on 27 December 2026):
 
 - **1**: ctr360's edge smoothing. One more shader when the finished picture is copied to the display. It smooths everything, texts and movies included, and softens fine detail.
-- **2**: 4 samples per pixel, averaged by the chip into the picture. Textures and texts stay sharp; edges cut out in a texture (trees) stay jagged.
+- **2**: 4 samples per pixel, averaged by the chip into the picture. Textures stay sharp. Outlines cut out in a texture (trees, railings) are smoothed too, on the branch `arbres` only: see below.
 
 With 2, picture and depth no longer fit in the chip's 10 MB, so vulkan4xenon draws the pass in 3 bands: vertices are processed 3 times. In such a pass:
 
@@ -146,6 +146,15 @@ Measured on the console, split screen in Chicago, about a minute of play each, A
 | 2 | 15.7 to 17.0 ms | 19.2 ms | 0.2 to 0.3 ms |
 
 The user saw no fault with 2 and preferred it. The log had vulkan4xenon's "depth past eDRAM in bands comes back without its stencil", which it writes only once: at least one pass was begun again. When was not looked for.
+
+**Outlines cut out in a texture** (branch `arbres`, seen on a PC, not yet on the console). With `antialiasing=2`, opaque textured draws use `psx.frag`'s `XV_COVER` variants and alpha to coverage: alpha is the share of the pixel's 4 samples to draw.
+
+- The outline stays where it was, where half of the bilinear weight is transparent. `fwidth` makes the step from nothing to 4 samples one pixel wide, near or far.
+- Alpha is a whole number of quarters. The console draws n samples from alpha (4n - 2) / 16 (xSDK's `docs/HARDWARE.md`, "Alpha to coverage"), alike in every pixel; a PC's lavapipe dithers what falls between quarters, which showed as dots everywhere.
+- Blended draws keep the old shader: their alpha is the blending's. So do untextured draws, and everything with 0 or 1, or without `bilinearFiltering`.
+- Cost, per pixel of a 4-bit texture: 127 operations instead of 122, and 9 fetches instead of 8.
+- Hierarchical depth loses nothing: xSDK already leaves its test off here, because our stencil has a fail operation.
+- On a PC, `antialiasing` 0 and 1 give the same pictures as before to the byte (34 and 17). With 2, up to 0.8% of the pixels change, all on outlines: trees, gates, fire escapes, movie subtitles, the menu's red bar.
 
 2 samples are not offered: the PC's software Vulkan only does 1 and 4, so they could not be looked at.
 

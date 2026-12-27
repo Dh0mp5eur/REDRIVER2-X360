@@ -1,5 +1,6 @@
 #version 450
 // XV_FORMAT: 0 4-bit, 1 8-bit, 2 16-bit, 3 untextured. XV_FILTER: 1 bilinear.
+// XV_COVER: 1 for opaque draws with several samples a pixel: alpha is the share of them to draw (alpha to coverage).
 // The VRAM image holds each 16-bit PSX pixel as its low byte in red, its high one in green.
 // Derived from ctr360's psx.frag (GPL-3.0) and PsyCross's shaders (MIT).
 layout(set=0,binding=0) uniform sampler2D vram;
@@ -55,14 +56,25 @@ void main() {
     // 0x0000 is transparent: it counts for the outline, not for the colour.
     vec4 weight = vec4((1.0 - f.x) * (1.0 - f.y), f.x * (1.0 - f.y), (1.0 - f.x) * f.y, f.x * f.y) * step(0.5, w);
     float cover = dot(weight, vec4(1.0));
+#if XV_COVER
+    // The outline stays where cover is 0.5; around it, one pixel goes from no sample to all four.
+    float share = floor(clamp((cover - 0.5) / max(fwidth(cover), 1.0 / 256.0) + 0.5, 0.0, 1.0) * 4.0 + 0.5);
+    if (share < 0.5) discard;
+#else
     if (cover < 0.5) discard;
+#endif
     vec4 c = (unpackColor(w.x) * weight.x + unpackColor(w.y) * weight.y +
-              unpackColor(w.z) * weight.z + unpackColor(w.w) * weight.w) / max(cover, 0.5);
+              unpackColor(w.z) * weight.z + unpackColor(w.w) * weight.w) / max(cover, XV_COVER == 1 ? 1.0 / 256.0 : 0.5);
 #else
     float w = textureWord(at, pg);
     if (w < 0.5) discard;
     vec4 c = unpackColor(w);
 #endif
+#if XV_COVER
+    // Quarters: the console draws n samples from alpha (4n - 2) / 16; a PC's lavapipe dithers anything between them.
+    result = vec4(clamp(c.rgb * rgba.rgb, 0.0, 1.0), share * 0.25);
+#else
     result = vec4(clamp(c.rgb * rgba.rgb, 0.0, 1.0), 1.0 - c.a * (128.0 / 255.0));
+#endif
 #endif
 }
