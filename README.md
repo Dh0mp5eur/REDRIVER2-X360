@@ -152,10 +152,34 @@ These pictures belong to their respective owners. This repository contains only 
 
 In the menus, A confirms and B goes back. Any button skips a movie.
 
-This layout comes from `config.ini`. If you update and keep your old `config.ini`, you keep the PlayStation's layout, with A to accelerate; to change, take the new `[controls_game]` and `[controls_menu]` sections. The new file also says how to go back to the old layout.
+### Changing the layout
+
+Open `config.ini`, beside `default.xex`, with a text editor. In `[controls_game]`, each line is an action of the game, under the name of its PlayStation button, followed by the Xbox control that does it. Change what is after `=`, then restart the game.
+
+| Action | Line | Value |
+| --- | --- | --- |
+| Accelerate | `cross` | `righttrigger` |
+| Brake, reverse | `square` | `lefttrigger` |
+| Handbrake; action on foot | `triangle` | `a` |
+| Wheelspin | `circle` | `b` |
+| Get out of or in a car | `r3` | `y` |
+| Look left / right | `l2` / `r2` | `-rightx` / `rightx` |
+| Look behind | `l3` | `x+righty` |
+| Steer harder | `l1` | `leftshoulder` |
+| Horn, siren | `r1` | `rightshoulder` |
+| Change view | `select` | `back` |
+
+- Buttons: `a`, `b`, `x`, `y`, `back`, `start`, `leftshoulder` (LB), `rightshoulder` (RB), `leftstick` and `rightstick` (stick clicks), `dpup`, `dpdown`, `dpleft`, `dpright`.
+- Triggers: `lefttrigger` (LT), `righttrigger` (RT).
+- Stick directions: `rightx` (right), `-rightx` (left), `righty` (down), `-righty` (up); the same with `leftx` and `lefty`.
+- `x+righty` means either of the two. `none` turns an action off.
+- Don't write anything after the value, not even a comment.
+
+For example, `cross=a` accelerates with A; then give the handbrake, `triangle`, another button. `[controls_menu]` does the same for the menus. Both players share the same layout. The file also says how to go back to the PlayStation's layout.
+
+If you update and keep your old `config.ini`, you keep the old layout, with A to accelerate. To change, copy the `[controls_game]` and `[controls_menu]` sections from the new one.
 
 The controller pages of the options still show the PlayStation's pad and layout.
-
 
 ## Saves and updates
 
@@ -173,7 +197,7 @@ Edit `config.ini` beside `default.xex`, then restart the game. The most useful s
 | `[game]` | `drawDistance` | How far the city is drawn, 441 to 1800 |
 | `[game]` | `fieldOfView` | 128 to 384; 256 is the default |
 | `[game]` | `dynamicLights` | `1` turns on dynamic street lights |
-| `[controls_game]` | | Which Xbox button does what |
+| `[controls_game]` | | Which Xbox button does what: see [Changing the layout](#changing-the-layout) |
 
 The file is shared with REDRIVER2 on PC, so window, keyboard and disc image settings do nothing here. Neither does `languageId`: the language is the console's.
 

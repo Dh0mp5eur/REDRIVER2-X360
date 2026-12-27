@@ -152,10 +152,34 @@ Ces images appartiennent à leurs ayants droit. Ce dépôt ne contient que leurs
 
 Dans les menus, A valide et B revient en arrière. Un bouton quelconque passe les vidéos.
 
-Cette disposition vient de `config.ini`. Si vous mettez à jour en gardant votre ancien `config.ini`, vous gardez la disposition de la PlayStation, avec A pour accélérer ; pour changer, prenez les sections `[controls_game]` et `[controls_menu]` du nouveau. Ce fichier explique aussi comment revenir à l'ancienne disposition.
+### Changer la disposition
+
+Ouvrez `config.ini`, à côté de `default.xex`, avec un éditeur de texte. Dans `[controls_game]`, chaque ligne est une action du jeu, sous le nom de son bouton PlayStation, suivie de la commande Xbox qui la fait. Changez ce qui suit le `=`, puis relancez le jeu.
+
+| Action | Ligne | Valeur |
+| --- | --- | --- |
+| Accélérer | `cross` | `righttrigger` |
+| Freiner, reculer | `square` | `lefttrigger` |
+| Frein à main ; agir à pied | `triangle` | `a` |
+| Faire patiner les roues | `circle` | `b` |
+| Sortir de la voiture, y monter | `r3` | `y` |
+| Regarder à gauche / à droite | `l2` / `r2` | `-rightx` / `rightx` |
+| Regarder derrière | `l3` | `x+righty` |
+| Braquer plus fort | `l1` | `leftshoulder` |
+| Klaxon, sirène | `r1` | `rightshoulder` |
+| Changer de vue | `select` | `back` |
+
+- Boutons : `a`, `b`, `x`, `y`, `back`, `start`, `leftshoulder` (LB), `rightshoulder` (RB), `leftstick` et `rightstick` (clics des sticks), `dpup`, `dpdown`, `dpleft`, `dpright` (croix).
+- Gâchettes : `lefttrigger` (LT), `righttrigger` (RT).
+- Directions des sticks : `rightx` (droite), `-rightx` (gauche), `righty` (bas), `-righty` (haut) ; pareil avec `leftx` et `lefty`.
+- `x+righty` veut dire l'un ou l'autre. `none` désactive une action.
+- N'écrivez rien après la valeur, pas même un commentaire.
+
+Par exemple, `cross=a` fait accélérer avec A ; donnez alors un autre bouton au frein à main, `triangle`. `[controls_menu]` fait la même chose pour les menus. Les deux joueurs ont la même disposition. Le fichier explique aussi comment revenir à celle de la PlayStation.
+
+Si vous mettez à jour en gardant votre ancien `config.ini`, vous gardez l'ancienne disposition, avec A pour accélérer. Pour changer, copiez les sections `[controls_game]` et `[controls_menu]` du nouveau.
 
 Les pages « manette » des options montrent encore la manette et la disposition de la PlayStation.
-
 
 ## Sauvegardes et mises à jour
 
@@ -173,7 +197,7 @@ Modifiez `config.ini`, à côté de `default.xex`, puis relancez le jeu. Les ré
 | `[game]` | `drawDistance` | Distance d'affichage de la ville, de 441 à 1800 |
 | `[game]` | `fieldOfView` | Champ de vision, de 128 à 384 ; 256 par défaut |
 | `[game]` | `dynamicLights` | `1` active l'éclairage dynamique des lampadaires |
-| `[controls_game]` | | Rôle de chaque bouton de la manette |
+| `[controls_game]` | | Rôle de chaque bouton : voir [Changer la disposition](#changer-la-disposition) |
 
 Le fichier est commun avec REDRIVER2 sur PC : les réglages de fenêtre, de clavier et d'image disque n'ont pas d'effet ici. `languageId` non plus : la langue est celle de la console.
 
