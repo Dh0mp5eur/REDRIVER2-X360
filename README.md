@@ -13,6 +13,7 @@ This is an unofficial, fan-made port. REDRIVER2's own README is kept in [README.
 - Story, Take A Ride, mini-games and two-player split screen
 - Movies with subtitles, music, sound effects, voices and controller vibration
 - 1280×720 widescreen picture with texture filtering, at the game's own rate: 25 frames per second with European discs, 30 with American ones
+- Smoother edges, outlines of trees and fences included, and sharper texts; both can be turned off in `config.ini`
 - Saves and replays in the same format as REDRIVER2 on PC
 - Game texts in the console's language: English, French, German, Italian or Spanish
 - Menus, voices, movies and mission texts in the language of your discs
@@ -198,7 +199,8 @@ Edit `config.ini` beside `default.xex`, then restart the game. The most useful s
 | Section | Setting | Effect |
 | --- | --- | --- |
 | `[render]` | `bilinearFiltering` | `1` smooths textures, `0` keeps them sharp |
-| `[render]` | `antialiasing` | Smoother edges. `2`, the default: 4 samples per pixel, textures and texts stay sharp. `1`: smooths the whole finished picture, texts and movies too. `0`: none. Also `2` if your `config.ini` has no such line |
+| `[render]` | `antialiasing` | Smoother edges. `2`, the default: 4 samples per pixel; it also smooths the outlines of trees and fences, and textures and texts stay sharp. `1`: smooths the whole finished picture, texts and movies too. `0`: none. Also `2` if your `config.ini` has no such line |
+| `[render]` | `hdText` | `1`, the value in `config.ini`: sharper texts, with REDRIVER2's fonts (movie subtitles don't change). `0`: the discs' texts. Also `0` if your `config.ini` has no such line |
 | `[game]` | `drawDistance` | How far the city is drawn, 441 to 1800 |
 | `[game]` | `fieldOfView` | 128 to 384; 256 is the default |
 | `[game]` | `dynamicLights` | `1` turns on dynamic street lights |
@@ -223,7 +225,7 @@ Nothing here is started or promised.
 - **Japanese version.** Its discs would have to be studied first.
 - **Progressive pedals.** The triggers are only on or off, as the game's pedals were buttons. Its driving and its replays would have to change.
 - **More than 30 frames per second.** To be studied, and much harder: the game's speed is tied to its frames, and the console's processor doesn't have the time today.
-- **Better graphics.** To be studied: what the console can add, such as smoother edges, without losing frames.
+- **Better graphics.** To be studied: what else the console can add without losing frames.
 
 The German, Italian, Spanish and American versions need someone to try them on a console. If you own these discs and want to help, [open an issue](https://github.com/Dh0mp5eur/REDRIVER2-X360/issues). Please never post the discs' files.
 

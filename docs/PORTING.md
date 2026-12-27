@@ -158,7 +158,7 @@ The user saw no fault with 2 and preferred it. The log had vulkan4xenon's "depth
 
 2 samples are not offered: the PC's software Vulkan only does 1 and 4, so they could not be looked at.
 
-**Sharp texts** (`hdText` in `[render]`, 0 by default; tried on the console on 27 December 2026). REDRIVER2's fonts in `GFX/HQ` replace the discs' two fonts and the timer's digits (`utils/hqtext.cpp`, `pres.c`, `FEmain.c`). Without the files, or with 0, the discs' are used, and the pictures are the same as before to the byte (37 compared; the menu's shows the build's time).
+**Sharp texts** (`hdText` in `[render]`, 1 in `config.ini` since v0.12, 0 in the code when the line is missing; tried on the console on 27 December 2026). REDRIVER2's fonts in `GFX/HQ` replace the discs' two fonts and the timer's digits (`utils/hqtext.cpp`, `pres.c`, `FEmain.c`). Without the files, or with 0, the discs' are used, and the pictures are the same as before to the byte (37 compared; the menu's shows the build's time).
 
 - **Layout.** Every string is as wide as with the disc's font: its characters are narrowed or widened together, in one proportion. So `StringWidth`, centring and line breaks don't change, and nothing can overflow that didn't. REDRIVER2 used the new font's own widths, up to 1.7 times the old ones for some characters.
 - **Characters.** All those the six versions use are there but one: `fefont` has no apostrophe ("Centrer l'écran"), so its comma is raised. It has no `"`, `+` or `#` either; none of the menus on the discs uses them.

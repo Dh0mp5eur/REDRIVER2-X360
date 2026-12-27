@@ -13,6 +13,7 @@ C'est un portage non officiel, fait par un fan. Le README d'origine de REDRIVER2
 - Histoire, balades, mini-jeux et écran partagé à deux joueurs
 - Vidéos avec sous-titres, musique, bruitages, voix et vibrations de la manette
 - Image 16:9 en 1280×720 avec lissage des textures, à la cadence du jeu d'origine : 25 images par seconde avec les disques européens, 30 avec les américains
+- Contours plus lisses, arbres et grilles compris, et textes plus nets ; les deux se désactivent dans `config.ini`
 - Sauvegardes et replays au même format que REDRIVER2 sur PC
 - Textes du jeu dans la langue de la console : français, anglais, allemand, italien ou espagnol
 - Menus, voix, vidéos et textes des missions dans la langue de vos disques
@@ -198,7 +199,8 @@ Modifiez `config.ini`, à côté de `default.xex`, puis relancez le jeu. Les ré
 | Section | Réglage | Effet |
 | --- | --- | --- |
 | `[render]` | `bilinearFiltering` | `1` lisse les textures, `0` les laisse nettes |
-| `[render]` | `antialiasing` | Lissage des contours. `2`, par défaut : 4 échantillons par pixel, les textures et les textes restent nets. `1` : lisse toute l'image finie, textes et vidéos compris. `0` : aucun. `2` aussi si votre `config.ini` n'a pas cette ligne |
+| `[render]` | `antialiasing` | Lissage des contours. `2`, par défaut : 4 échantillons par pixel ; il lisse aussi les contours des arbres et des grilles, et les textures et les textes restent nets. `1` : lisse toute l'image finie, textes et vidéos compris. `0` : aucun. `2` aussi si votre `config.ini` n'a pas cette ligne |
+| `[render]` | `hdText` | `1`, la valeur du `config.ini` : textes plus nets, avec les polices de REDRIVER2 (les sous-titres des vidéos ne changent pas). `0` : les textes des disques. `0` aussi si votre `config.ini` n'a pas cette ligne |
 | `[game]` | `drawDistance` | Distance d'affichage de la ville, de 441 à 1800 |
 | `[game]` | `fieldOfView` | Champ de vision, de 128 à 384 ; 256 par défaut |
 | `[game]` | `dynamicLights` | `1` active l'éclairage dynamique des lampadaires |
@@ -223,7 +225,7 @@ Rien de ceci n'est commencé ni promis.
 - **Version japonaise.** Il faudrait d'abord étudier ses disques.
 - **Pédales progressives.** Les gâchettes sont seulement « appuyées » ou « relâchées », car les pédales du jeu étaient des boutons. Il faudrait modifier la conduite et les replays.
 - **Plus de 30 images par seconde.** À étudier, et bien plus difficile : la vitesse du jeu est liée à ses images, et le processeur de la console n'a pas assez de temps aujourd'hui.
-- **Meilleurs graphismes.** À étudier : ce que la console peut ajouter, par exemple des contours plus lisses, sans perdre d'images par seconde.
+- **Meilleurs graphismes.** À étudier : ce que la console peut encore ajouter sans perdre d'images par seconde.
 
 Les versions allemande, italienne, espagnole et américaine restent à essayer sur une console. Si vous possédez ces disques et que vous voulez aider, [ouvrez un ticket](https://github.com/Dh0mp5eur/REDRIVER2-X360/issues). Ne publiez jamais les fichiers des disques.
 
