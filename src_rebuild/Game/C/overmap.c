@@ -19,6 +19,7 @@
 
 #ifdef PAD_PAGES
 #include "../../../port/pad/map_buttons.h"
+#include "../../../port/render/render.h"
 #endif
 
 struct MAPTEX
@@ -91,6 +92,22 @@ int map_z_shift = 0;
 static unsigned short MapTPage = 0;
 
 static int gUseRotatedMap = 0;
+
+#ifdef PAD_PAGES
+// [A] The full-screen map has a texture of its own, sent when it opens. Loaded in VRAM a few tiles at
+// a time, it cut the picture's drawing in 32: slow with antialiasing, and the console then forgot
+// which pixels the scene must keep off.
+// It is laid out like VRAM: 3x3 pages of 8x8 tiles, one for the buttons, and the colours below.
+#define MAP_PAGES			3
+#define MAP_PAGE_TILES		8
+#define MAP_BUTTONS_X		(MAP_PAGES * MAP_PAGES * 64)
+#define MAP_COLOURS_Y		256
+#define MAP_TEXTURE_W		(MAP_BUTTONS_X + 64)
+#define MAP_TEXTURE_H		(MAP_COLOURS_Y + 32)
+
+static u_int mapTexture = 0;
+static int mapTextureReady = 0;
+#endif
 
 int gMapXOffset = 249;
 int gMapYOffset = 181;
@@ -408,23 +425,20 @@ void ProcessOverlayLump(char *lump_ptr, int lump_size)
 
 	D_MALLOC_END();
 
+#ifdef PAD_PAGES
+	mapTextureReady = 0;
+#endif
+
 	// load CLUT
 	LoadImage(&mapclutpos, (u_long*)(MapBitMaps + 512));
 	DrawSync(0);
 }
 
 
-// [D] [T]
-void LoadMapTile(int tpage, int x, int y)
+// [A] into MapBuffer
+static void UnpackMapTile(int x, int y)
 {
 	int idx, temp, count;
-	RECT16 MapSegment;
-
-	MapSegment.w = 8;
-	MapSegment.h = 32;
-	
-	MapSegment.x = MapRect.x + (MapSegmentPos[tpage].x >> 2);
-	MapSegment.y = MapRect.y + MapSegmentPos[tpage].y;
 
 	idx = x + y * tilehnum;
 	temp = x * 32;
@@ -439,6 +453,20 @@ void LoadMapTile(int tpage, int x, int y)
 		for (count = 0; count < 512; count++)
 			MapBuffer[count] = overlaidmaps[GameLevel].dummy;
 	}
+}
+
+// [D] [T]
+void LoadMapTile(int tpage, int x, int y)
+{
+	RECT16 MapSegment;
+
+	MapSegment.w = 8;
+	MapSegment.h = 32;
+	
+	MapSegment.x = MapRect.x + (MapSegmentPos[tpage].x >> 2);
+	MapSegment.y = MapRect.y + MapSegmentPos[tpage].y;
+
+	UnpackMapTile(x, y);
 
 #ifdef PSX
 	DrawSync(0);
@@ -1476,13 +1504,11 @@ void SetFullscreenMapMatrix(void)
 // [A] the drawing of each map action, or -1
 static int mapButtons[MAP_ACTIONS] = { -1, -1, -1 };
 
-// [A] "\x80 Back \x81 Rotation \x8a Move", with the buttons that do it according to config.ini.
-// They are put where the map's tiles were: those are drawn by now, and loaded again each time.
+// [A] "\x80 Back \x81 Rotation \x8a Move", with the buttons that do it according to config.ini
 static void SetupMapButtons(char* str)
 {
 	static const char symbols[MAP_ACTIONS] = { '\x80', '\x81', '\x8a' };
 	const int texts[MAP_ACTIONS] = { GTXT_Back, GTXT_Rotation, GTXT_Move };
-	RECT16 rect;
 	int i, first;
 
 	first = 1;
@@ -1490,26 +1516,86 @@ static void SetupMapButtons(char* str)
 
 	for (i = 0; i < MAP_ACTIONS; i++)
 	{
-		mapButtons[i] = MapButton_Find(i);
-
 		// no button does it
 		if (mapButtons[i] < 0)
 			continue;
 
-		u_char* art = (u_char*)MapButton_Art(mapButtons[i]);
-
-		// three quarters for the drawings, the last one for their colours
-		setRECT(&rect, MapRect.x + MapSegmentPos[0].x / 4 + 16, MapRect.y + MapSegmentPos[0].y + 64 + i, 16, 1);
-		LoadImage(&rect, (u_long*)art);
-
-		setRECT(&rect, MapRect.x + MapSegmentPos[0].x / 4 + (i & 1) * 16, MapRect.y + MapSegmentPos[0].y + (i >> 1) * 64, 16, 64);
-		LoadImage(&rect, (u_long*)(art + MAP_BUTTON_COLORS));
-
 		str += sprintf(str, first ? "%c %s" : " %c %s", symbols[i], G_LTXT(texts[i]));
 		first = 0;
 	}
+}
 
-	DrawSync(0);
+// [A] copies PSX pixels, in the files' byte order
+static void CopyToMapTexture(u_short* texture, int x, int y, int w, int h, const void* pixels)
+{
+	int i;
+
+	for (i = 0; i < h; i++)
+		memcpy(texture + (y + i) * MAP_TEXTURE_W + x, (const u_short*)pixels + i * w, w * sizeof(u_short));
+}
+
+// [A] once per city, when its map is first opened
+static void SetupMapTexture(void)
+{
+	u_short* texture;
+	int i, x, y;
+
+	for (i = 0; i < MAP_ACTIONS; i++)
+	{
+		const int drawing = MapButton_Find(i);
+
+		if (mapButtons[i] != drawing)
+			mapTextureReady = 0;
+
+		mapButtons[i] = drawing;
+	}
+
+	if (mapTextureReady)
+		return;
+
+	texture = (u_short*)calloc(MAP_TEXTURE_W * MAP_TEXTURE_H, sizeof(u_short));
+
+	if (!texture)
+		return;
+
+	for (x = 0; x < overlaidmaps[GameLevel].width / 32; x++)
+	{
+		for (y = 0; y < overlaidmaps[GameLevel].height / 32; y++)
+		{
+			UnpackMapTile(x, y);
+			CopyToMapTexture(texture, 
+				(x / MAP_PAGE_TILES + y / MAP_PAGE_TILES * MAP_PAGES) * 64 + x % MAP_PAGE_TILES * 8, 
+				y % MAP_PAGE_TILES * 32, 8, 32, MapBuffer);
+		}
+	}
+
+	CopyToMapTexture(texture, 0, MAP_COLOURS_Y, 16, 1, MapBitMaps + 512);
+
+	for (i = 0; i < MAP_ACTIONS; i++)
+	{
+		if (mapButtons[i] < 0)
+			continue;
+
+		// three quarters for the drawings, and their colours
+		const u_char* art = MapButton_Art(mapButtons[i]);
+
+		CopyToMapTexture(texture, 16 + i * 16, MAP_COLOURS_Y, 16, 1, art);
+		CopyToMapTexture(texture, MAP_BUTTONS_X + (i & 1) * 16, (i >> 1) * 64, 16, 64, art + MAP_BUTTON_COLORS);
+	}
+
+	mapTexture = Render_SetPages(texture, MAP_TEXTURE_W, MAP_TEXTURE_H);
+	mapTextureReady = 1;
+
+	free(texture);
+}
+
+// [A] for the next primitives drawn alone: the map's texture, or VRAM
+static void UseMapTexture(int enabled)
+{
+	DR_PSYX_TEX tex;
+
+	SetPsyXTexture(&tex, enabled ? mapTexture : 0, 0, 0);
+	DrawPrim(&tex);
 }
 
 // [A] in place of the disc's 23x23 picture, with the same middle
@@ -1530,12 +1616,14 @@ void* DrawMapButton(u_char button, void* prim, int x, int y)
 	setSemiTrans(poly, 1);
 	setRGB0(poly, 128, 128, 128);
 	setXYWH(poly, x0, y0, w, h);
-	setUVWH(poly, MapSegmentPos[0].x + (i & 1) * 64, MapSegmentPos[0].y + (i >> 1) * 64, 63, 63);
+	setUVWH(poly, (i & 1) * 64, (i >> 1) * 64, 63, 63);
 
-	poly->clut = GetClut(MapRect.x + MapSegmentPos[0].x / 4 + 16, MapRect.y + MapSegmentPos[0].y + 64 + i);
-	poly->tpage = MapTPage;
+	poly->clut = getClut(16 + i * 16, MAP_COLOURS_Y);
+	poly->tpage = getTPage(0, 0, MAP_BUTTONS_X, 0);
 
+	UseMapTexture(1);
 	DrawPrim(poly);
+	UseMapTexture(0);
 
 	return poly + 1;
 }
@@ -1698,6 +1786,11 @@ void DrawFullscreenMap(void)
 	}
 
 
+#ifdef PAD_PAGES
+	// before anything is drawn
+	SetupMapTexture();
+#endif
+
 	null = (POLY_FT3 *)current->primptr;
 
 	setPolyFT3(null);
@@ -1720,6 +1813,10 @@ void DrawFullscreenMap(void)
 	PsyX_GetPSXWidescreenMappedViewport(&emuViewport);
 
 	prevback = NULL;
+#endif
+
+#ifdef PAD_PAGES
+	UseMapTexture(1);
 #endif
 
 	ntiles = 0;
@@ -1769,7 +1866,9 @@ void DrawFullscreenMap(void)
 			if(clipped == 4)
 				continue;
 			
+#ifndef PAD_PAGES
 			LoadMapTile(ntiles & 15, x, y);
+#endif
 
 			back = (POLY_FT4 *)current->primptr;
 			setPolyFT4(back);
@@ -1788,8 +1887,13 @@ void DrawFullscreenMap(void)
 			back->x3 = meshO[3].vx;
 			back->y3 = meshO[3].vz;
 
+#ifdef PAD_PAGES
+			px = x % MAP_PAGE_TILES * 32;
+			py = y % MAP_PAGE_TILES * 32;
+#else
 			px = MapSegmentPos[ntiles & 15].x;
 			py = MapSegmentPos[ntiles & 15].y;
+#endif
 
 			back->u0 = px;
 			back->v0 = py;
@@ -1803,13 +1907,22 @@ void DrawFullscreenMap(void)
 			back->u3 = MIN(255, px + tw);
 			back->v3 = MIN(255, py + th);
 			
+#ifdef PAD_PAGES
+			back->clut = getClut(0, MAP_COLOURS_Y);
+			back->tpage = getTPage(0, 0, (x / MAP_PAGE_TILES + y / MAP_PAGE_TILES * MAP_PAGES) * 64, 0);
+
+			DrawPrim(back);
+#elif defined(PSX)
 			back->clut = MapClut;
 			back->tpage = MapTPage;
-#ifdef PSX
+
 			DrawPrim(back);
 			DrawSync(0);
 			ntiles++;
 #else
+			back->clut = MapClut;
+			back->tpage = MapTPage;
+
 			current->primptr += sizeof(POLY_FT4);
 
 			if (!prevback)
@@ -1831,6 +1944,10 @@ void DrawFullscreenMap(void)
 #endif
 		}
 	}
+
+#ifdef PAD_PAGES
+	UseMapTexture(0);
+#endif
 
 	target.vx = 160;
 	target.vz = SCREEN_H / 2;

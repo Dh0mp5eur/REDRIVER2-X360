@@ -242,7 +242,15 @@ void GR_ReadVRAM(unsigned short* dst, int x, int y, int w, int h)
 	for (int j = 0; j < h; j++) memcpy(dst + j * stride, &s_vram[y + j][x * 2], w * 2);
 }
 void GR_UpdateVRAM() {}
-/* A name made from the pixels, for the trace to compare them. */
+/* Names made from the pixels, for the trace to compare them. */
+}
+unsigned Render_SetPages(const unsigned short* words, int w, int h)
+{
+	unsigned hash = w * 65536 + h;
+	for (int i = 0; i < w * h * 2; i++) hash = (hash ^ ((const unsigned char*)words)[i]) * 16777619u;
+	return (hash & 0xffffff) | 16;
+}
+extern "C" {
 TextureID GR_CreateRGBATexture(int w, int h, u_char* data)
 {
 	unsigned hash = w * 65536 + h;

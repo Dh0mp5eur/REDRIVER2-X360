@@ -3,6 +3,7 @@
 # Plays the game on this PC with the console's renderer on a software Vulkan and
 # saves those frames, 1280x720, as build-host/shots/NAME_*.png. Inputs: HOST_PAD
 # and the rest in port/host/stubs/trace.cpp. HOST_TIMEOUT: seconds, 600.
+# HOST_LOSE_STENCIL=1: a pass begun again loses its stencil, as on the console.
 B="$(cd "$(dirname "$0")" && pwd)"
 DEPS="$(cd "${DEPS:-$B/../../../deps}" && pwd)"
 OUT="$(cd "$B/../.." && pwd)/build-host"

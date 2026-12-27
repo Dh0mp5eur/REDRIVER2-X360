@@ -45,6 +45,7 @@ enum
 	UPLOAD_BYTES = 5 * 1024 * 1024,	/* a slot's; the whole VRAM takes 2 MB */
 	MAX_DIRTY = 24,
 	FIRST_TEXTURE = 16, MAX_TEXTURES = 4,	/* the game's own: two fonts, digits */
+	PAGES_TEXTURE = 8,				/* Render_SetPages's */
 	SLOTS = 2
 };
 
@@ -88,6 +89,8 @@ static struct
 	VkShaderModule vertexShaders[2], fragmentShaders[FRAGMENT_SHADERS];
 	VkPipeline pipelines[PASS_KINDS][FRAGMENT_SHADERS][5][2][2];
 	Target main, off, vram, back, movie, swap[3];
+	bool pagesDrawn;				/* in this frame */
+	Target pages;					/* 2 bytes a PSX pixel, as in vram's red and green */
 	Target textures[MAX_TEXTURES]; unsigned textureCount; float textureW, textureH;
 	VkImageView depthView;
 	VkSampleCountFlagBits samples;	/* main's; when more than one, drawn in samplesView, averaged into main */
@@ -117,7 +120,7 @@ static struct
 	unsigned swapCount;
 } v;
 
-static struct { unsigned frames, draws, triangles, passes, uploads, uploadKB, submits, waitUS, acquireUS, longestUS, submitUS, gpuLongestUS; double gpuUS; } s_stats;
+static struct { unsigned frames, draws, triangles, passes, uploads, uploadKB, submits, waitUS, acquireUS, longestUS, submitUS, gpuLongestUS, pages; double gpuUS; } s_stats;
 
 static struct { bool on; int logged, idle, done; Buffer buffer; } s_check;	/* see check() */
 
@@ -243,6 +246,15 @@ static void create_target(Target* t, unsigned w, unsigned h, int kind, VkSampler
 	t->set = create_set(t, sampler);
 }
 
+/* Only sampled. */
+static void create_texture(Target* t, unsigned w, unsigned h, VkFormat format, VkComponentMapping channels, VkSampler sampler)
+{
+	t->w = w; t->h = h; t->kind = PASS_COLOR; t->layout = VK_IMAGE_LAYOUT_UNDEFINED;
+	t->image = create_image(w, h, format, VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT);
+	t->view = create_view(t->image, format, VK_IMAGE_ASPECT_COLOR_BIT, channels);
+	t->set = create_set(t, sampler);
+}
+
 static void create_passes()
 {
 	for (int i = 0; i < PASSES; i++)
@@ -261,6 +273,10 @@ static void create_passes()
 		if (averaged && clear) at[0].initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
 		at[1].format = VK_FORMAT_D24_UNORM_S8_UINT;
 		at[1].loadOp = at[1].stencilLoadOp = i == MAIN_LOAD ? VK_ATTACHMENT_LOAD_OP_LOAD : VK_ATTACHMENT_LOAD_OP_CLEAR;
+#ifdef HOST_VK
+		/* HOST_LOSE_STENCIL=1: as on the console with several samples a pixel, a pass begun again finds the stencil empty. */
+		if (getenv("HOST_LOSE_STENCIL")) at[1].stencilLoadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
+#endif
 		at[1].storeOp = at[1].stencilStoreOp = VK_ATTACHMENT_STORE_OP_STORE;
 		at[1].initialLayout = i == MAIN_LOAD ? VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL : VK_IMAGE_LAYOUT_UNDEFINED;
 		at[1].finalLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
@@ -678,9 +694,9 @@ int Render_Init()
 	layout.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO; layout.setLayoutCount = 1; layout.pSetLayouts = &v.setLayout;
 	layout.pushConstantRangeCount = 1; layout.pPushConstantRanges = &range;
 	VK(vkCreatePipelineLayout(v.device, &layout, 0, &v.pipelineLayout));
-	VkDescriptorPoolSize size = { VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 8 + MAX_TEXTURES };
+	VkDescriptorPoolSize size = { VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 12 + MAX_TEXTURES };
 	VkDescriptorPoolCreateInfo descriptors = {};
-	descriptors.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO; descriptors.maxSets = 8 + MAX_TEXTURES;
+	descriptors.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO; descriptors.maxSets = 12 + MAX_TEXTURES;
 	descriptors.poolSizeCount = 1; descriptors.pPoolSizes = &size;
 	VK(vkCreateDescriptorPool(v.device, &descriptors, 0, &v.descriptors));
 
@@ -701,6 +717,8 @@ int Render_Init()
 	create_target(&v.vram, VRAM_WIDTH, VRAM_HEIGHT, PASS_COLOR, v.vramSampler);
 	create_target(&v.back, BACK_SIZE, BACK_SIZE, PASS_COLOR, v.sampler);
 	create_target(&v.movie, MOVIE_W, MOVIE_H, PASS_COLOR, v.smoothSampler);
+	/* As large as VRAM, whose size the shaders know. */
+	create_texture(&v.pages, VRAM_WIDTH, VRAM_HEIGHT, VK_FORMAT_R8G8_UNORM, VkComponentMapping(), v.vramSampler);
 
 	create_buffer(&v.vertices, SLOTS * VERTEX_BYTES + 64, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, false);
 	create_buffer(&v.uploads, SLOTS * UPLOAD_BYTES, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, false);
@@ -863,6 +881,15 @@ void Render_Movie(const unsigned char* rgba, int w, int h)
 	draw_quad(&v.main, (RENDER_W - width) / 2, (RENDER_H - height) / 2, width, height, &v.movie, 0.5f, 0.5f, w - 1, h - 1, SHADER_COPY);
 }
 
+unsigned Render_SetPages(const unsigned short* words, int w, int h)
+{
+	const unsigned bytes = (w * h * 2 + 4095) & ~4095, offset = upload_room(bytes);
+	memcpy(v.uploads.map + offset, words, w * h * 2);
+	upload(&v.pages, 0, 0, w, h, w, offset);
+	set_layout(&v.pages, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+	return PAGES_TEXTURE;
+}
+
 extern "C" {
 
 void GR_UpdateVRAM()
@@ -982,10 +1009,7 @@ TextureID GR_CreateRGBATexture(int width, int height, u_char* data)
 	const VkFormat formats[3] = { VK_FORMAT_R8_UNORM, VK_FORMAT_R8G8_UNORM, VK_FORMAT_R8G8B8A8_UNORM };
 
 	Target* t = &v.textures[v.textureCount];
-	t->w = w; t->h = h; t->kind = PASS_COLOR; t->layout = VK_IMAGE_LAYOUT_UNDEFINED;
-	t->image = create_image(w, h, formats[size / 2], VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT);
-	t->view = create_view(t->image, formats[size / 2], VK_IMAGE_ASPECT_COLOR_BIT, channels[size / 2]);
-	t->set = create_set(t, g_cfg_bilinearFiltering ? v.smoothSampler : v.sampler);
+	create_texture(t, w, h, formats[size / 2], channels[size / 2], g_cfg_bilinearFiltering ? v.smoothSampler : v.sampler);
 
 	const unsigned offset = upload_room(bytes);
 	u_char* to = v.uploads.map + offset;
@@ -1095,9 +1119,10 @@ void GR_DrawTriangles(int start, int triangles)
 	Target* to = v.offscreen ? &v.off : &v.main;
 	begin_pass(to, &v.vram, false);
 	Target* own = v.texture >= FIRST_TEXTURE && v.texture < FIRST_TEXTURE + v.textureCount ? &v.textures[v.texture - FIRST_TEXTURE] : 0;
-	const bool plain = v.texture == g_whiteTexture || v.format == TF_32_BIT_RGBA || g_dbg_texturelessMode;
+	const bool pages = v.texture == PAGES_TEXTURE;
+	const bool plain = v.texture == g_whiteTexture || (v.format == TF_32_BIT_RGBA && !pages) || g_dbg_texturelessMode;
 	/* Page format 3 is 16-bit too, on a PSX. */
-	const int format = v.format > TF_16_BIT ? TF_16_BIT : v.format;
+	const int format = pages ? TF_4_BIT : v.format > TF_16_BIT ? TF_16_BIT : v.format;
 	/* Outlines cut out in a texture: blended draws use alpha already, so opaque ones only. */
 	const bool cover = !plain && to == &v.main && v.samples != VK_SAMPLE_COUNT_1_BIT && v.blend == BM_NONE && g_cfg_bilinearFiltering;
 	const int shader = own ? SHADER_TEXTURE : plain ? SHADER_FLAT : cover ? SHADER_COVER + format : format * 2 + (g_cfg_bilinearFiltering != 0);
@@ -1105,10 +1130,10 @@ void GR_DrawTriangles(int start, int triangles)
 	const VkRect2D view = v.offscreen ? rect2d(0, 0, v.offRect.w, v.offRect.h) : rect2d(0, 0, RENDER_W, RENDER_H);
 	Push push = v.offscreen ? v.offScreen : v.onScreen;
 	if (own) { push.a[2] = 1 / v.textureW; push.a[3] = 1 / v.textureH; }
-	bind(pipeline(to->kind, shader, v.blend, depth, v.drawPrim != 0), own ? own->set : v.vram.set, &push,
+	bind(pipeline(to->kind, shader, v.blend, depth, v.drawPrim != 0), own ? own->set : pages ? v.pages.set : v.vram.set, &push,
 		v.vertexBase, &view, !v.offscreen && v.scissorOn ? &v.scissor : &view);
 	vkCmdDraw(cmd(), triangles * 3, 1, start, 0);
-	s_stats.draws++; s_stats.triangles += triangles;
+	s_stats.draws++; s_stats.triangles += triangles; v.pagesDrawn |= pages;
 }
 
 /* ------------------------------------------------------------------ frames */
@@ -1140,10 +1165,10 @@ static void log_stats()
 	const unsigned f = s_stats.frames;
 	PsyX_Log_Info("[render] %u frames in %u ms (longest %u us); per frame: %u draws, %u triangles, %u passes, "
 		"%u.%u uploads, %u KB, %u us waiting for the GPU, %u us for the display, %u us idle; %u submits; "
-		"GPU %u us (longest %u), submitting %u us\n",
+		"GPU %u us (longest %u), submitting %u us; %u with the full-screen map\n",
 		f, (now - last) / 1000, s_stats.longestUS, s_stats.draws / f, s_stats.triangles / f, s_stats.passes / f,
 		s_stats.uploads / f, s_stats.uploads * 10 / f % 10, s_stats.uploadKB / f, s_stats.waitUS / f, s_stats.acquireUS / f, Render_idleUS / f, s_stats.submits,
-		(unsigned)(s_stats.gpuUS / f), s_stats.gpuLongestUS, s_stats.submitUS / f);
+		(unsigned)(s_stats.gpuUS / f), s_stats.gpuLongestUS, s_stats.submitUS / f, s_stats.pages);
 	Render_idleUS = 0;
 	memset(&s_stats, 0, sizeof(s_stats));
 	last = now;
@@ -1241,6 +1266,7 @@ int Render_EndScene()
 	draw_quad(&v.swap[index], 0, 0, RENDER_W, RENDER_H, &v.main, 0, 0, RENDER_W, RENDER_H,
 		smooth ? SHADER_SMOOTH : SHADER_COPY, smooth ? v.smoothMain : v.main.set);
 	present(&v.swap[index], index);
+	s_stats.pages += v.pagesDrawn; v.pagesDrawn = false;
 	log_stats();
 	check();
 	return 1;
