@@ -147,12 +147,13 @@ Measured on the console, split screen in Chicago, about a minute of play each, A
 
 The user saw no fault with 2 and preferred it. The log had vulkan4xenon's "depth past eDRAM in bands comes back without its stencil", which it writes only once: at least one pass was begun again. When was not looked for.
 
-**Outlines cut out in a texture** (branch `arbres`, seen on a PC, not yet on the console). With `antialiasing=2`, opaque textured draws use `psx.frag`'s `XV_COVER` variants and alpha to coverage: alpha is the share of the pixel's 4 samples to draw.
+**Outlines cut out in a texture** (branch `arbres`; first tried on the console on 27 December 2026, a corrected version still to be tried). With `antialiasing=2`, opaque textured draws use `psx.frag`'s `XV_COVER` variants and alpha to coverage: alpha is the share of the pixel's 4 samples to draw.
 
 - The outline stays where it was, where half of the bilinear weight is transparent. `fwidth` makes the step from nothing to 4 samples one pixel wide, near or far.
+- That slope is kept to 1 at most. On the console, dotted black lines showed in the sky beside trees, along the diagonal where a quad's two triangles meet; a PC never showed them. Likely cause, not measured: a wrong `fwidth` there. Above 1.33 it made an empty pixel draw samples, in black, and a full one lose some; at 1 or less, neither can happen.
 - Alpha is a whole number of quarters. The console draws n samples from alpha (4n - 2) / 16 (xSDK's `docs/HARDWARE.md`, "Alpha to coverage"), alike in every pixel; a PC's lavapipe dithers what falls between quarters, which showed as dots everywhere.
 - Blended draws keep the old shader: their alpha is the blending's. So do untextured draws, and everything with 0 or 1, or without `bilinearFiltering`.
-- Cost, per pixel of a 4-bit texture: 127 operations instead of 122, and 9 fetches instead of 8.
+- Cost, per pixel of a 4-bit texture: 127 operations instead of 122, and 9 fetches instead of 8. On the console, Chicago alone, before that correction: 13.6 to 19.1 ms per frame (5-second averages) over 5 minutes, always at 30 frames per second; the version before took 13.2 to 17.8 ms over 40 seconds, on another route.
 - Hierarchical depth loses nothing: xSDK already leaves its test off here, because our stencil has a fail operation.
 - On a PC, `antialiasing` 0 and 1 give the same pictures as before to the byte (34 and 17). With 2, up to 0.8% of the pixels change, all on outlines: trees, gates, fire escapes, movie subtitles, the menu's red bar.
 

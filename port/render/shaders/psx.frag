@@ -58,7 +58,9 @@ void main() {
     float cover = dot(weight, vec4(1.0));
 #if XV_COVER
     // The outline stays where cover is 0.5; around it, one pixel goes from no sample to all four.
-    float share = floor(clamp((cover - 0.5) / max(fwidth(cover), 1.0 / 256.0) + 0.5, 0.0, 1.0) * 4.0 + 0.5);
+    // No more than 1: across the seam of two triangles the console may give any slope, and an empty pixel was drawn,
+    // black, or a full one lost samples.
+    float share = floor(clamp((cover - 0.5) / clamp(fwidth(cover), 1.0 / 256.0, 1.0) + 0.5, 0.0, 1.0) * 4.0 + 0.5);
     if (share < 0.5) discard;
 #else
     if (cover < 0.5) discard;
