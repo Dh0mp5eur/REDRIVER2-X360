@@ -29,7 +29,7 @@ This is an unofficial, fan-made port. REDRIVER2's own README is kept in [README.
 | Las Vegas, Rio | Tested |
 | English and French discs | Tested, with their preparation on the console |
 | German, Italian and Spanish discs | **Tested on PC only** |
-| American discs (NTSC) | Take A Ride and split screen in Chicago hold 30 frames per second on the console; the rest is **tested on PC only** |
+| American discs (NTSC) | The start of the story, Take A Ride and split screen in Chicago hold 30 frames per second on the console; the rest is **tested on PC only** |
 | Whole story | Beginning tested on the console; the first seconds of 21 missions checked on PC |
 | Japanese discs, and first editions of the others | Not tried |
 

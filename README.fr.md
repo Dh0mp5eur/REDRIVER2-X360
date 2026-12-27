@@ -29,7 +29,7 @@ C'est un portage non officiel, fait par un fan. Le README d'origine de REDRIVER2
 | Las Vegas, Rio | Testé |
 | Disques français et anglais | Testé, avec leur préparation sur la console |
 | Disques allemands, italiens et espagnols | **Testé sur PC seulement** |
-| Disques américains (NTSC) | La balade et l'écran partagé à Chicago tiennent 30 images par seconde sur la console ; le reste est **testé sur PC seulement** |
+| Disques américains (NTSC) | Le début de l'histoire, la balade et l'écran partagé à Chicago tiennent 30 images par seconde sur la console ; le reste est **testé sur PC seulement** |
 | Histoire complète | Début testé sur la console ; premières secondes de 21 missions vérifiées sur PC |
 | Disques japonais, et premières éditions des autres | Non essayé |
 

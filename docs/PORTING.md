@@ -228,7 +228,7 @@ RGH and JTAG consoles, 4:3 output, USB drives, the whole story. German, Italian,
 
 ### To check on the console
 
-**American version**: 33 ms per frame instead of 40. Measured on the console on 27 December 2026, in Chicago: Take A Ride 30.0 frames per second over 2 minutes, at least 6 ms idle per frame (5-second averages); split screen 30.0 over 90 seconds, worst 5 seconds 29.8, with 1.2 ms idle at 6,500 triangles. Split screen therefore has almost no margin: anything that costs the processor more will slow it down. Preparation (78 s) and the opening movie (30 pictures per second, none dropped) are fine too. Not tried yet: missions, their movies and subtitles, the other cities.
+**American version**: 33 ms per frame instead of 40. Measured on the console on 27 December 2026, in Chicago: Take A Ride 30.0 frames per second over 2 minutes, at least 6 ms idle per frame (5-second averages); split screen 30.0 over 90 seconds, worst 5 seconds 29.8, with 1.2 ms idle at 6,500 triangles. Split screen therefore has almost no margin: anything that costs the processor more will slow it down. Preparation (78 s) and the opening movie (30 pictures per second, none dropped) are fine too. The same day, with v0.10's `default.xex`: the first story movie (3,827 pictures, none dropped), its English voices and subtitles, and the first mission, at 30.0 with at least 9 ms idle. Not tried yet: the other missions and cities.
 
 ### Possible improvements
 
