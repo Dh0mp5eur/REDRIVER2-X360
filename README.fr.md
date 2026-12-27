@@ -4,7 +4,7 @@
 
 Portage natif de **Driver 2** (PlayStation, 2000) sur Xbox 360, à partir de [REDRIVER2](https://github.com/OpenDriver2/REDRIVER2), le code du jeu reconstitué en C. Ce n'est pas un émulateur : le jeu est compilé pour la console, uniquement avec des outils libres, [xSDK](https://github.com/xenosworks/xsdk) et [vulkan4xenon](https://github.com/xenosworks/vulkan4xenon), sans le kit de développement de Microsoft.
 
-**Le jeu n'est pas fourni :** il faut vos deux disques : européens (PAL) en français, anglais, allemand, italien ou espagnol, ou américains (NTSC). Les versions allemande, italienne, espagnole et américaine sont **testées sur PC seulement**. La version japonaise ne fonctionne pas.
+**Le jeu n'est pas fourni :** il faut vos deux disques : européens (PAL) en français, anglais, allemand, italien ou espagnol, ou américains (NTSC). Les versions allemande, italienne et espagnole sont **testées sur PC seulement** ; l'américaine, en partie seulement sur la console. La version japonaise ne fonctionne pas.
 
 C'est un portage non officiel, fait par un fan. Le README d'origine de REDRIVER2 est dans [README.REDRIVER2.md](README.REDRIVER2.md).
 
@@ -29,7 +29,7 @@ C'est un portage non officiel, fait par un fan. Le README d'origine de REDRIVER2
 | Las Vegas, Rio | Testé |
 | Disques français et anglais | Testé, avec leur préparation sur la console |
 | Disques allemands, italiens et espagnols | **Testé sur PC seulement** |
-| Disques américains (NTSC) | **Testé sur PC seulement** ; on ne sait pas si l'écran partagé tient 30 images par seconde |
+| Disques américains (NTSC) | La balade et l'écran partagé à Chicago tiennent 30 images par seconde sur la console ; le reste est **testé sur PC seulement** |
 | Histoire complète | Début testé sur la console ; premières secondes de 21 missions vérifiées sur PC |
 | Disques japonais, et premières éditions des autres | Non essayé |
 

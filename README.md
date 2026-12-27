@@ -4,7 +4,7 @@
 
 A native Xbox 360 port of **Driver 2** (PlayStation, 2000), based on [REDRIVER2](https://github.com/OpenDriver2/REDRIVER2), the game's code reverse-engineered back to C. It is not an emulator: the game is compiled for the console, entirely with open tools, [xSDK](https://github.com/xenosworks/xsdk) and [vulkan4xenon](https://github.com/xenosworks/vulkan4xenon), without the Microsoft Xbox 360 SDK.
 
-**The game isn't included:** you need your own two discs: European (PAL) in English, French, German, Italian or Spanish, or American (NTSC). The German, Italian, Spanish and American versions are **tested on PC only**. The Japanese version doesn't work.
+**The game isn't included:** you need your own two discs: European (PAL) in English, French, German, Italian or Spanish, or American (NTSC). The German, Italian and Spanish versions are **tested on PC only**; the American one only partly on the console. The Japanese version doesn't work.
 
 This is an unofficial, fan-made port. REDRIVER2's own README is kept in [README.REDRIVER2.md](README.REDRIVER2.md).
 
@@ -29,7 +29,7 @@ This is an unofficial, fan-made port. REDRIVER2's own README is kept in [README.
 | Las Vegas, Rio | Tested |
 | English and French discs | Tested, with their preparation on the console |
 | German, Italian and Spanish discs | **Tested on PC only** |
-| American discs (NTSC) | **Tested on PC only**; whether split screen holds 30 frames per second is not known |
+| American discs (NTSC) | Take A Ride and split screen in Chicago hold 30 frames per second on the console; the rest is **tested on PC only** |
 | Whole story | Beginning tested on the console; the first seconds of 21 missions checked on PC |
 | Japanese discs, and first editions of the others | Not tried |
 
