@@ -23,6 +23,7 @@ For whoever wants to understand, fix or continue the Xbox 360 port. How to build
 | `src_rebuild/PsyCross` | Submodule, branch `xbox360` of [the fork](https://github.com/Dh0mp5eur/PsyCross/tree/xbox360) |
 | `port/xbox360` | Console: build, start, time, pad, log, crash report; `deploy.py` for FTP |
 | `port/render` | PsyCross's renderer (`GR_*`) on Vulkan, for the console and for screenshots on a PC |
+| `port/pad` | The controller as a PlayStation pad |
 | `port/audio` | The PlayStation's sound chip in software |
 | `port/video` | Movies, read from the discs' own files |
 | `port/prepare` | Makes the game's files on the console, at the first start |
@@ -65,6 +66,7 @@ Each script explains itself in its first lines.
 | `port/tests/run_tests.sh` | 3D maths, sound, four games, saves |
 | `port/tests/trace_all.sh [frames] [sets]` | 74 scenarios: story, mini-games, split screen, menus, special cars. `JOBS=8` runs several at once |
 | `port/tests/trace.sh NAME FRAMES [game arguments]` | One scenario |
+| `port/tests/pad.sh` | The controller's layouts, and the pause menu with buttons held |
 | `port/tests/gpu.sh` | What the primitive parser gives the renderer |
 | `port/tests/video.sh` | Every movie |
 | `port/tests/prepare.sh IMAGES` | The first start's work for every version whose discs are given, stopped and resumed, and what it refuses |
@@ -73,7 +75,7 @@ Each script explains itself in its first lines.
 
 Useful game arguments: `-nofmv -mission 50 -gametype 1` (Take A Ride), `-mission 1 -gametype 0` (story), `-playercar 9`, `-playfmv 0`, `-replay FILE`.
 
-A **trace** has a line per frame: primitives, video memory, state of the game, sound. When the two versions differ, run again with `HOST_DUMP=<frame>` to list that frame's primitives. `HOST_PAD`, `HOST_KEYS` and the other variables are described at the top of `port/host/stubs/trace.cpp`.
+A **trace** has a line per frame: primitives, video memory, state of the game, sound. When the two versions differ, run again with `HOST_DUMP=<frame>` to list that frame's primitives. `HOST_PAD`, `HOST_KEYS`, `HOST_PAD360` and the other variables are described at the top of `port/host/stubs/trace.cpp`.
 
 ### Making a release
 
@@ -130,6 +132,8 @@ Read xSDK's `docs/PITFALLS.md` before changing the renderer. ctr360 also has an 
 **Sound.** `port/audio/spu.cpp` computes the 24 voices, their envelopes and the echo with integers only, so every machine gives the same samples. It runs at 44.1 kHz and is converted to 48 kHz, in a thread of its own on the console. The echo is the only one the game asks for, with its values fixed in the file.
 
 **Pad.** The motors stop by themselves 200 ms after the game's last order, as in PsyCross. In the menus, the pause menu and its map, the left stick also works as the D-pad (`MenuStickButtons` in `pad.c`).
+
+`port/pad/pad.cpp` turns the controller into a PlayStation one, following `[controls_game]` or, in menus and the replay editor, `[controls_menu]` of `config.ini`; the game changes from one to the other (`SwitchMappings`). A stick is a button past half its travel, a trigger past a quarter. A button held during the change, and whose use differs, waits to be let go: otherwise the handbrake would close the pause menu, and "Continue" open a car's door. Without those sections, the layout is the PlayStation's. In a car the D-pad doesn't steer: the game reads only the stick of an analogue pad.
 
 **Movies.** The discs' `.STR` files are played as they are: 320×192 at 25 pictures per second on the European discs, 320×176 at 30 on the American ones, one sector in 16 for sound. The rate is measured on the first pictures (`Str_Rate`), so it is right for a second language too. `str.cpp` decodes, `movie.cpp` plays. The sound is the clock, and late pictures are dropped. Everything runs in the game's thread. If a slow drive makes pictures jump, reading in another thread is the thing to try (`read_more`). The text is shared with the PC version, in `VideoText.cpp`; `VideoPlayer.cpp`, the PC's player, was reduced to match and **has not been compiled since**.
 
@@ -232,8 +236,8 @@ RGH and JTAG consoles, 4:3 output, USB drives, the whole story. German, Italian,
 
 ### Possible improvements
 
-- **Controls closer to an Xbox 360 game.** `system_xenon.cpp` turns the pad into a PlayStation one, following `[controls_game]` in `config.ini`: past half their travel (`PRESSED`), the triggers are buttons. A layout with the accelerator and brake on the triggers can start from there, but looking left and right (LT and RT today) needs another place. Progressive pedals mean changing the game, whose pedals are buttons, and replays, which record the pad: old ones must still play the same.
-- **Xbox 360 buttons on screen.** The PlayStation's pad is drawn in two pictures from the discs, `DATA/CARCONT.RAW` and `TANCONT.RAW` (640×512, 16 colours), shown by `ControllerScreen` in `FEmain.c`. Their labels are part of the picture, in the discs' language, so changed pictures can't be in the repository, and redrawing the page would mean writing its texts in every language. A way out: keep the picture and cover only the symbols, `L2`, `R2` and `SELECT` once it is loaded, with glyphs drawn for the port. A, B, X and Y are where the cross, circle, square and triangle were, so the labels stay right, as long as the layout doesn't change: decide on the item above first. `EN_GAME.LTXT` and the other languages also say "Insert Controller in Port 1". Other places have not been searched.
+- **Progressive pedals.** The game's pedals are buttons, and replays record the pad (`cjpRecord` in `replays.c`): old ones must still play the same. The two low bits of a recorded pad (L2, R2) are dropped, so they are free.
+- **Xbox 360 buttons on screen.** The PlayStation's pad is drawn in two pictures from the discs, `DATA/CARCONT.RAW` and `TANCONT.RAW` (640×512, 16 colours), shown by `ControllerScreen` in `FEmain.c`. Their labels are part of the picture, in the discs' language, so changed pictures can't be in the repository, and redrawing the page would mean writing its texts in every language. A way out: keep the picture and cover only the symbols, `L2`, `R2` and `SELECT` once it is loaded, with glyphs drawn for the port. The layout has changed since (section 5), so labels no longer match the symbols' places: glyphs must be drawn where each action is, such as RT beside "accelerate", and the lines to the drawn pad are wrong. Redrawing the page may be better. `EN_GAME.LTXT` and the other languages also say "Insert Controller in Port 1". Other places have not been searched.
 - **30 frames per second with European discs.** The game takes one step per frame, of the same size in both versions, and `main.c` waits two vertical blanks per step: 25 steps a second at 50 Hz, 30 at 60 Hz. European discs at 60 Hz would thus play 20% faster, at the American speed; mission clocks, which count 30 steps as a second, would become exact. To do: an option in `config.ini`, and `gPalVersion` split in two, since it stands for both the discs (title screen, `RENDER` movies, credits) and the rate (`video_mode`, `VBLANKS_PER_SECOND`, `RecapFrameLength`, `DoSpeech`). Movies already follow their own rate. To check: cutscenes, which advance by steps while dubbed voices play in real time; picture height (256 or 240 lines); saved replays; and split screen, which has only 1.2 ms to spare at 30.
 - **More than 30 frames per second**, to be studied. Speeding up the steps would speed up the game, so extra pictures must be drawn between two steps, with positions in between for cars, camera, pedestrians and effects. On a 60 Hz output, only 60 is regular. One step and two drawings would have to fit in 33 ms, but on 27 December 2026 one of each took about 20 ms on average alone in Chicago, up to 27, and up to 32 in split screen. First measure the step and the drawing separately, then see what the processor can save (section 7). Split screen looks out of reach.
 - **Better graphics**, to be studied. The renderer already has perspective-correct textures, a depth buffer and bilinear filtering, and draws one sample per pixel. The processor is the limit, not the graphics chip (section 7), so look first at what costs the processor nothing, such as antialiasing. Measure split screen in Chicago before and after.

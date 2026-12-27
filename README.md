@@ -137,18 +137,25 @@ These pictures belong to their respective owners. This repository contains only 
 
 | Controller | Driving | On foot |
 | --- | --- | --- |
-| Left stick or D-pad | Steer | Move |
-| A | Accelerate | Walk forward |
-| X | Brake, reverse | Walk back |
-| B | Wheelspin | Run |
-| Y | Handbrake | Action, get in a car |
+| Left stick | Steer | Move (the D-pad too) |
+| RT | Accelerate | Walk forward |
+| LT | Brake, reverse | Walk back |
+| A | Handbrake | Action, get in a car |
+| X | Wheelspin | |
+| Y | Get out of the car | Action, get in a car |
+| Right stick | Look left or right | Same |
+| B | Look behind | Same |
 | LB | Steer harder | |
-| LT / RT | Look left / right; both: look behind | Same |
-| D-pad up + Y, or right stick click | Get out of the car | Get in a car |
+| RB | Horn, siren | |
 | Back | Change view | |
 | Start | Pause | Pause |
 
-In the menus, A confirms. Any button skips a movie.
+In the menus, A confirms and B goes back. Any button skips a movie.
+
+This layout comes from `config.ini`. If you update and keep your old `config.ini`, you keep the PlayStation's layout, with A to accelerate; to change, take the new `[controls_game]` and `[controls_menu]` sections. The new file also says how to go back to the old layout.
+
+The controller pages of the options still show the PlayStation's pad and layout.
+
 
 ## Saves and updates
 
@@ -184,7 +191,7 @@ The file is shared with REDRIVER2 on PC, so window, keyboard and disc image sett
 Nothing here is started or promised.
 
 - **Japanese version.** Its discs would have to be studied first.
-- **Controls closer to an Xbox 360 game.** The layout is still the PlayStation's: you accelerate with A, and the triggers are only on or off. The idea is a layout with the accelerator and brake on the triggers, progressive if the game allows it.
+- **Progressive pedals.** The triggers are only on or off, as the game's pedals were buttons. Its driving and its replays would have to change.
 - **Xbox 360 buttons on screen.** The controller pages of the options show a PlayStation pad, with its symbols and L2 and R2. They would show A, B, X, Y, LT and RT.
 - **30 frames per second in every language.** Only the American version runs at 30; the European ones run at 25. The idea is an option that plays European discs at 30 too. The game would also be 20% faster, like the American one.
 - **More than 30 frames per second.** To be studied, and much harder: the game's speed is tied to its frames, and the console's processor doesn't have the time today.

@@ -137,18 +137,25 @@ Ces images appartiennent à leurs ayants droit. Ce dépôt ne contient que leurs
 
 | Manette | En voiture | À pied |
 | --- | --- | --- |
-| Stick gauche ou croix | Tourner | Se déplacer |
-| A | Accélérer | Avancer |
-| X | Freiner, reculer | Reculer |
-| B | Faire patiner les roues | Courir |
-| Y | Frein à main | Agir, monter en voiture |
+| Stick gauche | Tourner | Se déplacer (la croix aussi) |
+| RT | Accélérer | Avancer |
+| LT | Freiner, reculer | Reculer |
+| A | Frein à main | Agir, monter en voiture |
+| X | Faire patiner les roues | |
+| Y | Sortir de la voiture | Agir, monter en voiture |
+| Stick droit | Regarder à gauche ou à droite | Pareil |
+| B | Regarder derrière | Pareil |
 | LB | Braquer plus fort | |
-| LT / RT | Regarder à gauche / à droite ; les deux : derrière | Pareil |
-| Croix haut + Y, ou clic du stick droit | Sortir de la voiture | Monter en voiture |
+| RB | Klaxon, sirène | |
 | Back | Changer de vue | |
 | Start | Pause | Pause |
 
-Dans les menus, A valide. Un bouton quelconque passe les vidéos.
+Dans les menus, A valide et B revient en arrière. Un bouton quelconque passe les vidéos.
+
+Cette disposition vient de `config.ini`. Si vous mettez à jour en gardant votre ancien `config.ini`, vous gardez la disposition de la PlayStation, avec A pour accélérer ; pour changer, prenez les sections `[controls_game]` et `[controls_menu]` du nouveau. Ce fichier explique aussi comment revenir à l'ancienne disposition.
+
+Les pages « manette » des options montrent encore la manette et la disposition de la PlayStation.
+
 
 ## Sauvegardes et mises à jour
 
@@ -184,7 +191,7 @@ Le fichier est commun avec REDRIVER2 sur PC : les réglages de fenêtre, de clav
 Rien de ceci n'est commencé ni promis.
 
 - **Version japonaise.** Il faudrait d'abord étudier ses disques.
-- **Manette mieux adaptée à la Xbox 360.** La disposition est encore celle de la PlayStation : on accélère avec A, et les gâchettes sont seulement « appuyées » ou « relâchées ». L'idée est une disposition avec l'accélérateur et le frein sur les gâchettes, progressifs si le jeu le permet.
+- **Pédales progressives.** Les gâchettes sont seulement « appuyées » ou « relâchées », car les pédales du jeu étaient des boutons. Il faudrait modifier la conduite et les replays.
 - **Boutons de la Xbox 360 à l'écran.** Les pages « manette » des options montrent une manette de PlayStation, avec ses symboles et L2 et R2. Elles montreraient A, B, X, Y, LT et RT.
 - **30 images par seconde dans toutes les langues.** Seule la version américaine tourne à 30 ; les européennes tournent à 25. L'idée est une option pour jouer aussi à 30 avec des disques européens. Le jeu irait aussi 20 % plus vite, comme la version américaine.
 - **Plus de 30 images par seconde.** À étudier, et bien plus difficile : la vitesse du jeu est liée à ses images, et le processeur de la console n'a pas assez de temps aujourd'hui.

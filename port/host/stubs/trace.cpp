@@ -7,6 +7,9 @@
  *                   10000 20000 40000 80000: left stick up, right, down, left;
  *                   for 4 vblanks from each vblank given; needs HOST_PAD, whose own
  *                   buttons it replaces
+ * HOST_PAD360="300-500:righttrigger+-leftx 520-524:a"  an Xbox 360 controller, for
+ *                   the vblanks given (last one not included), with config.ini's names
+ *                   and mapping, "-" for left or up; needs HOST_PAD, which it replaces
  * HOST_WAV=file     the sound, 44.1 kHz stereo, a vblank after another: the game's
  *                   waits, which end at once here, make it longer than in real time
  * HOST_NOSOUND=1    don't mix: faster, but the game sees every voice end late
@@ -31,6 +34,9 @@
 #include <string.h>
 #include "trace.h"
 #include "../../audio/audio.h"
+#include "../../pad/pad.h"
+#include "PsyX/PsyX_public.h"
+#include "PsyX/PsyX_globals.h"
 
 unsigned g_traceHash = TRACE_HASH_INIT, g_traceSound = TRACE_HASH_INIT;
 int g_tracePrims, g_traceDumping;
@@ -84,6 +90,33 @@ unsigned trace_pad(int vblank)
 	if (s_pad >= 100 && (r >> 19 & 7) == 0) b = SELECT;
 	if (s_pad >= 100 && (r >> 19 & 7) == 1) b = START;
 	return b;
+}
+
+bool trace_pad360(int vblank, PadState& state)
+{
+	static const char* const script = getenv("HOST_PAD360");
+	if (!script) return false;
+	memset(&state, 0, sizeof(state));
+	for (const char* p = script; *p; )
+	{
+		int from, to, used = 0;
+		if (sscanf(p, " %d-%d:%n", &from, &to, &used) != 2 || !used) break;
+		p += used;
+		while (*p && *p != ' ')
+		{
+			char name[32];
+			int n = strcspn(p + 1, "+ ") + 1;
+			snprintf(name, sizeof(name), "%.*s", n, p);
+			p += n;
+			if (*p == '+') p++;
+			const int map = PsyX_LookupGameControllerMapping(name, -1);
+			if (map < 0) { printf("[host] HOST_PAD360: no control called %s\n", name); exit(1); }
+			if (vblank < from || vblank >= to) continue;
+			if (map & CONTROLLER_MAP_FLAG_AXIS) state.axes[map & 0xFF] = map & CONTROLLER_MAP_FLAG_INVERSE ? -32768 : 32767;
+			else state.buttons |= 1 << map;
+		}
+	}
+	return true;
 }
 
 static FILE* s_wav;

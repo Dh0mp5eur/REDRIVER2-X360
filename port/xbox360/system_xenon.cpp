@@ -28,6 +28,7 @@
 #include "SDL.h"
 #include "../render/render.h"
 #include "../audio/audio.h"
+#include "../pad/pad.h"
 
 PsyXKeyboardMapping g_cfg_keyboardMapping;
 int g_cfg_controllerToSlotMapping[2] = { -1, -1 };
@@ -277,78 +278,17 @@ int Xenon_GameLanguage()
 
 /* --------------------------------------------------------------------- pad */
 
-/* config.ini's names, SDL's, in SDL's order; the masks are the 360's. */
-static const struct { const char* name; unsigned mask; } s_buttons[] = {
-	{ "a", INPUT_GAMEPAD_A }, { "b", INPUT_GAMEPAD_B }, { "x", INPUT_GAMEPAD_X }, { "y", INPUT_GAMEPAD_Y },
-	{ "back", INPUT_GAMEPAD_BACK }, { "guide", 0 }, { "start", INPUT_GAMEPAD_START },
-	{ "leftstick", INPUT_GAMEPAD_LEFT_THUMB }, { "rightstick", INPUT_GAMEPAD_RIGHT_THUMB },
-	{ "leftshoulder", INPUT_GAMEPAD_LEFT_SHOULDER }, { "rightshoulder", INPUT_GAMEPAD_RIGHT_SHOULDER },
-	{ "dpup", INPUT_GAMEPAD_DPAD_UP }, { "dpdown", INPUT_GAMEPAD_DPAD_DOWN },
-	{ "dpleft", INPUT_GAMEPAD_DPAD_LEFT }, { "dpright", INPUT_GAMEPAD_DPAD_RIGHT } };
-static const char* const s_axes[] = { "leftx", "lefty", "rightx", "righty", "lefttrigger", "righttrigger" };
-enum { BUTTONS = sizeof(s_buttons) / sizeof(s_buttons[0]), AXES = 6, NONE = -1, PRESSED = 16384 };
+/* In the order of Pad_ButtonNames; no guide button. */
+static const unsigned s_masks[PAD_BUTTONS] = {
+	INPUT_GAMEPAD_A, INPUT_GAMEPAD_B, INPUT_GAMEPAD_X, INPUT_GAMEPAD_Y, INPUT_GAMEPAD_BACK, 0, INPUT_GAMEPAD_START,
+	INPUT_GAMEPAD_LEFT_THUMB, INPUT_GAMEPAD_RIGHT_THUMB, INPUT_GAMEPAD_LEFT_SHOULDER, INPUT_GAMEPAD_RIGHT_SHOULDER,
+	INPUT_GAMEPAD_DPAD_UP, INPUT_GAMEPAD_DPAD_DOWN, INPUT_GAMEPAD_DPAD_LEFT, INPUT_GAMEPAD_DPAD_RIGHT };
 
 int PsyX_LookupKeyboardMapping(const char*, int def) { return def; }
-
-/* PsyCross has a strings.h of its own, which hides the C library's strcasecmp. */
-static bool same_name(const char* a, const char* b)
-{
-	while (*a && (*a | 32) == (*b | 32)) a++, b++;
-	return !*a && !*b;
-}
-
-/* What config.ini doesn't set (it has no section for the menus): as in PsyCross. */
-enum { AXIS = CONTROLLER_MAP_FLAG_AXIS };
-static PsyXControllerMapping default_mapping()
-{
-	PsyXControllerMapping m = {};
-	m.gc_cross = 0; m.gc_circle = 1; m.gc_square = 2; m.gc_triangle = 3;
-	m.gc_select = 4; m.gc_start = 6; m.gc_l3 = 7; m.gc_r3 = 8; m.gc_l1 = 9; m.gc_r1 = 10;
-	m.gc_dpad_up = 11; m.gc_dpad_down = 12; m.gc_dpad_left = 13; m.gc_dpad_right = 14;
-	m.gc_axis_left_x = 0 | AXIS; m.gc_axis_left_y = 1 | AXIS; m.gc_axis_right_x = 2 | AXIS; m.gc_axis_right_y = 3 | AXIS;
-	m.gc_l2 = 4 | AXIS; m.gc_r2 = 5 | AXIS;
-	return m;
-}
-PsyXControllerMapping g_cfg_controllerMapping = default_mapping();
-
-int PsyX_LookupGameControllerMapping(const char* str, int def)
-{
-	if (!str) return def;
-	if (same_name(str, "NONE")) return NONE;
-	int flags = CONTROLLER_MAP_FLAG_AXIS;
-	for (int i = 0; i < BUTTONS; i++) if (same_name(s_buttons[i].name, str)) return i;
-	if (*str == '-') { flags |= CONTROLLER_MAP_FLAG_INVERSE; str++; }
-	for (int i = 0; i < AXES; i++) if (same_name(s_axes[i], str)) return i | flags;
-	return def;
-}
 
 static u_char* s_pads[2];
 static bool s_connected[2], s_told[2];
 static volatile int s_users[2] = { -1, -1 };	/* the console's number for each player's controller */
-
-static int control(const INPUT_GAMEPAD& p, int map)
-{
-	if (map == NONE) return 0;
-	if (!(map & CONTROLLER_MAP_FLAG_AXIS)) return map >= 0 && map < BUTTONS && (p.buttons & s_buttons[map].mask) ? 32767 : 0;
-	int value = 0;
-	switch (map & 0xFF)
-	{
-	case 0: value = p.thumb_lx; break;
-	case 1: value = -p.thumb_ly; break;		/* up is negative for SDL and the PSX */
-	case 2: value = p.thumb_rx; break;
-	case 3: value = -p.thumb_ry; break;
-	case 4: value = p.left_trigger * 128; break;
-	case 5: value = p.right_trigger * 128; break;
-	}
-	return map & CONTROLLER_MAP_FLAG_INVERSE ? -value : value;
-}
-
-static u_char stick(int value)
-{
-	if (abs(value) < 7849) return 128;		/* XInput's dead zone for the left stick */
-	value = value / 256 + 128;
-	return value < 0 ? 0 : value > 255 ? 255 : value;
-}
 
 void PsyX_UpdateInput(void)
 {
@@ -368,16 +308,10 @@ void PsyX_UpdateInput(void)
 		PADRAW* pad = (PADRAW*)s_pads[i];
 		pad->status = i && !s_connected[i] ? 0xFF : 0;
 		pad->id = i && !s_connected[i] ? 0 : 0x73;
-		const PsyXControllerMapping& m = g_cfg_controllerMapping;
-		const int order[16] = { m.gc_select, m.gc_l3, m.gc_r3, m.gc_start, m.gc_dpad_up, m.gc_dpad_right, m.gc_dpad_down, m.gc_dpad_left,
-			m.gc_l2, m.gc_r2, m.gc_l1, m.gc_r1, m.gc_triangle, m.gc_circle, m.gc_cross, m.gc_square };
-		unsigned held = 0;
-		for (int b = 0; b < 16; b++) if (control(state.gamepad, order[b]) > PRESSED) held |= 1 << b;
-		pad->buttons[0] = ~held; pad->buttons[1] = ~held >> 8;
-		pad->analog[0] = stick(control(state.gamepad, m.gc_axis_right_x));
-		pad->analog[1] = stick(control(state.gamepad, m.gc_axis_right_y));
-		pad->analog[2] = stick(control(state.gamepad, m.gc_axis_left_x));
-		pad->analog[3] = stick(control(state.gamepad, m.gc_axis_left_y));
+		const INPUT_GAMEPAD& p = state.gamepad;
+		PadState now = { 0, { p.thumb_lx, -p.thumb_ly, p.thumb_rx, -p.thumb_ry, p.left_trigger * 128, p.right_trigger * 128 } };
+		for (int b = 0; b < PAD_BUTTONS; b++) if (p.buttons & s_masks[b]) now.buttons |= 1 << b;
+		Pad_Convert(i, now, pad);
 	}
 }
 

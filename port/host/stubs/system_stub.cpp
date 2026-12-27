@@ -17,6 +17,7 @@
 #include "PsyX/PsyX_globals.h"
 #include "../pad/PsyX_pad.h"
 #include "SDL.h"
+#include "../../pad/pad.h"
 #include "trace.h"
 #include "../../audio/audio.h"
 #include "PsyX/PsyX_render.h"
@@ -25,7 +26,6 @@
 unsigned g_traceVRAM = TRACE_HASH_INIT;
 #endif
 
-PsyXControllerMapping g_cfg_controllerMapping;
 PsyXKeyboardMapping g_cfg_keyboardMapping;
 int g_cfg_controllerToSlotMapping[2] = { 0, -1 };
 GameOnTextInputHandler g_cfg_gameOnTextInput;
@@ -59,6 +59,8 @@ static void tick(int n)
 			memset(pad->analog, 128, 4);
 			if (held >> 16 & 5) pad->analog[3] = held >> 16 & 1 ? 0 : 255;
 			if (held >> 16 & 10) pad->analog[2] = held >> 16 & 8 ? 0 : 255;
+			PadState state;
+			if (trace_pad360(s_vblanks, state)) Pad_Convert(i, state, pad);
 		}
 		if (vsync_callback) vsync_callback();
 		trace_sound(g_vmode);
@@ -141,7 +143,6 @@ void PsyX_GetPSXWidescreenMappedViewport(struct _RECT16* r) { r->x = 0; r->y = 0
 #endif
 void PsyX_UpdateInput(void) {}
 int PsyX_LookupKeyboardMapping(const char*, int def) { return def; }
-int PsyX_LookupGameControllerMapping(const char*, int def) { return def; }
 void PsyX_WaitForTimestep(int count) { tick(count); }
 void PsyX_EnableSwapInterval(int) {}
 void PsyX_SetSwapInterval(int) {}

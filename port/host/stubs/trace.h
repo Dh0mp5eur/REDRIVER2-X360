@@ -12,6 +12,9 @@ void trace_init();
 void trace_frame();
 /* Active-high PSX buttons for this vblank, 0 without HOST_PAD. */
 unsigned trace_pad(int vblank);
+/* The Xbox 360 controller of HOST_PAD360 for this vblank; false without it. */
+struct PadState;
+bool trace_pad360(int vblank, PadState& state);
 /* Plays one vblank of sound. */
 void trace_sound(int vmode);
 void trace_motors(int slot, const unsigned char* motors, int count);

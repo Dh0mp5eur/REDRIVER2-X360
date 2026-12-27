@@ -16,9 +16,10 @@ set(SOURCES
   ${PSY}/src/psx/LIBGTE.C ${PSY}/src/psx/LIBMCRD.C ${PSY}/src/psx/LIBPAD.C
   ${PSY}/src/psx/LIBSN.C ${PSY}/src/psx/LIBSPU.C)
 
-# Software sound, needing pthreads; the output is each build's own. Movies.
+# Software sound, needing pthreads; the output is each build's own. Movies. Pad.
 set(PORT_SOURCES ${CMAKE_CURRENT_LIST_DIR}/audio/spu.cpp
-  ${CMAKE_CURRENT_LIST_DIR}/video/str.cpp ${CMAKE_CURRENT_LIST_DIR}/video/movie.cpp)
+  ${CMAKE_CURRENT_LIST_DIR}/video/str.cpp ${CMAKE_CURRENT_LIST_DIR}/video/movie.cpp
+  ${CMAKE_CURRENT_LIST_DIR}/pad/pad.cpp)
 
 set(GAME_INCLUDES ${CMAKE_CURRENT_LIST_DIR}/host/compat ${SRC}/Game ${SRC}
   ${PSY}/include ${PSY}/include/psx ${PSY}/src/psx)
