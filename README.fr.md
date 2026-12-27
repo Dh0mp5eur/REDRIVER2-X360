@@ -197,6 +197,7 @@ Modifiez `config.ini`, à côté de `default.xex`, puis relancez le jeu. Les ré
 | `[game]` | `drawDistance` | Distance d'affichage de la ville, de 441 à 1800 |
 | `[game]` | `fieldOfView` | Champ de vision, de 128 à 384 ; 256 par défaut |
 | `[game]` | `dynamicLights` | `1` active l'éclairage dynamique des lampadaires |
+| `[game]` | `fps30` | Disques européens seulement : `1` joue à 30 images par seconde au lieu de 25. Tout le jeu va alors 20 % plus vite, comme la version américaine. `0`, la vitesse d'origine, par défaut |
 | `[controls_game]` | | Rôle de chaque bouton : voir [Changer la disposition](#changer-la-disposition) |
 
 Le fichier est commun avec REDRIVER2 sur PC : les réglages de fenêtre, de clavier et d'image disque n'ont pas d'effet ici. `languageId` non plus : la langue est celle de la console.
@@ -216,7 +217,6 @@ Rien de ceci n'est commencé ni promis.
 
 - **Version japonaise.** Il faudrait d'abord étudier ses disques.
 - **Pédales progressives.** Les gâchettes sont seulement « appuyées » ou « relâchées », car les pédales du jeu étaient des boutons. Il faudrait modifier la conduite et les replays.
-- **30 images par seconde dans toutes les langues.** Seule la version américaine tourne à 30 ; les européennes tournent à 25. L'idée est une option pour jouer aussi à 30 avec des disques européens. Le jeu irait aussi 20 % plus vite, comme la version américaine.
 - **Plus de 30 images par seconde.** À étudier, et bien plus difficile : la vitesse du jeu est liée à ses images, et le processeur de la console n'a pas assez de temps aujourd'hui.
 - **Meilleurs graphismes.** À étudier : ce que la console peut ajouter, par exemple des contours plus lisses, sans perdre d'images par seconde.
 

@@ -494,7 +494,9 @@ void ReleaseInGameCutscene(void)
 	gCameraOffset.vz = 0;
 	gCameraMaxDistance = 0;
 
-	xa_timeout = 120;
+	// [A] at 30 frames per second, European voices go further past the end of their
+	// scene, up to 7 seconds: let them finish
+	xa_timeout = PAL_AT_30FPS ? 300 : 120;
 }
 
 // [D] [T]

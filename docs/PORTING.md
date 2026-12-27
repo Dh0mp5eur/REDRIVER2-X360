@@ -179,7 +179,9 @@ Everything else, 127 files, is the same everywhere.
 
 ### PAL and NTSC
 
-`REGION_AUTO` (`port/sources.cmake`) replaces the choice REDRIVER2 makes when compiling. `main.c` sets `gPalVersion` at the start: American if `GFX/SPLASH1N.TIM` is there and `SPLASH1P.TIM` isn't, European otherwise, so an installation made with v0.9 needs nothing. In the game, write `PAL_OR_NTSC(pal, ntsc)`, `SCREEN_H`, `video_mode` or `VBLANKS_PER_SECOND` (`system.h`), never in a static initialiser: they are not constants any more. `default.log` says `PAL version` or `NTSC version`.
+`REGION_AUTO` (`port/sources.cmake`) replaces the choice REDRIVER2 makes when compiling. `main.c` sets `gPalVersion` at the start: American if `GFX/SPLASH1N.TIM` is there and `SPLASH1P.TIM` isn't, European otherwise, so an installation made with v0.9 needs nothing. In the game, write `PAL_OR_NTSC(pal, ntsc)` or `SCREEN_H` for what depends on the discs and the picture, `video_mode` or `VBLANKS_PER_SECOND` for the speed (`system.h`), never in a static initialiser: they are not constants any more. `default.log` says `PAL version` or `NTSC version`.
+
+**European discs at 30 frames per second** (`fps30=1` in `config.ini`, off by default). The game takes one step per frame, of the same size in both versions, so everything runs 20% faster, at the American speed; mission clocks, which count 30 steps as a second, become exact. Only the speed changes: picture, recaps, credits and `DoSpeech` still follow the discs. Replays hold steps, so they play the same with or without it. In-game cutscenes get shorter but voices don't: the game cuts a voice 120 steps after its scene, which would lose the end of up to three per language (2.8 seconds at worst, Spanish, mission 30), so `ReleaseInGameCutscene` allows 300.
 
 The programs of the English and American discs were compared instruction by instruction. Beyond what `PAL_VERSION` covered:
 
@@ -195,7 +197,7 @@ No text was translated for this port: they all come from the discs or from REDRI
 
 ## 7. Performance
 
-The processor is the limit; the graphics chip was never waited for. `default.log` gives, every 5 seconds, the frames drawn, the longest one, and the time left (`us idle`, out of 40,000 per frame, or 33,333 with American discs).
+The processor is the limit; the graphics chip was never waited for. `default.log` gives, every 5 seconds, the frames drawn, the longest one, and the time left (`us idle`, out of 40,000 per frame, or 33,333 with American discs or `fps30=1`).
 
 Split screen in Chicago first ran at 20 to 24 frames per second. Half of the game's time was spent emulating the GTE, the PlayStation's 3D coprocessor. Its main functions were rewritten in the PsyCross fork (`GTE_RotTransPers`, `psx/cop2_access.h`, half floats), with results identical to the bit. A frame of 6,100 triangles went from 46 to about 30 ms.
 
@@ -247,7 +249,6 @@ RGH and JTAG consoles, 4:3 output, USB drives, the whole story. German, Italian,
 
 - **Progressive pedals.** The game's pedals are buttons, and replays record the pad (`cjpRecord` in `replays.c`): old ones must still play the same. The two low bits of a recorded pad (L2, R2) are dropped, so they are free.
 - **Other mentions of the PlayStation's pad.** `EN_GAME.LTXT` and the other languages say "Insert Controller in Port 1". Other places have not been searched.
-- **30 frames per second with European discs.** The game takes one step per frame, of the same size in both versions, and `main.c` waits two vertical blanks per step: 25 steps a second at 50 Hz, 30 at 60 Hz. European discs at 60 Hz would thus play 20% faster, at the American speed; mission clocks, which count 30 steps as a second, would become exact. To do: an option in `config.ini`, and `gPalVersion` split in two, since it stands for both the discs (title screen, `RENDER` movies, credits) and the rate (`video_mode`, `VBLANKS_PER_SECOND`, `RecapFrameLength`, `DoSpeech`). Movies already follow their own rate. To check: cutscenes, which advance by steps while dubbed voices play in real time; picture height (256 or 240 lines); saved replays; and split screen, which has only 1.2 ms to spare at 30.
 - **More than 30 frames per second**, to be studied. Speeding up the steps would speed up the game, so extra pictures must be drawn between two steps, with positions in between for cars, camera, pedestrians and effects. On a 60 Hz output, only 60 is regular. One step and two drawings would have to fit in 33 ms, but on 27 December 2026 one of each took about 20 ms on average alone in Chicago, up to 27, and up to 32 in split screen. First measure the step and the drawing separately, then see what the processor can save (section 7). Split screen looks out of reach.
 - **Better graphics**, to be studied. The renderer already has perspective-correct textures, a depth buffer and bilinear filtering, and draws one sample per pixel. The processor is the limit, not the graphics chip (section 7), so look first at what costs the processor nothing, such as antialiasing. Measure split screen in Chicago before and after.
 - **PsyCross commits not taken**, to evaluate: `9be6c35` (colour of untextured shapes) and `7f238ef` (`rand()` as on the PlayStation; it may change how replays play).

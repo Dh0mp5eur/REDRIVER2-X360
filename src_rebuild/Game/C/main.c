@@ -1774,6 +1774,7 @@ int main(void)
 #else
 #ifdef REGION_AUTO
 int gPalVersion = 1;
+int gForce30Fps = 0;
 #endif
 
 int redriver2_main(int argc, char** argv)
@@ -1852,7 +1853,7 @@ int redriver2_main(int argc, char** argv)
 #ifdef REGION_AUTO
 	// [A] American discs have a title screen of their own, European ones too
 	gPalVersion = FileExists(PALScreenNames[0]) || !FileExists(NTSCScreenNames[0]);
-	printInfo("%s version\n", gPalVersion ? "PAL" : "NTSC");
+	printInfo("%s version, %d frames per second\n", gPalVersion ? "PAL" : "NTSC", VBLANKS_PER_SECOND / 2);
 #endif
 
 	SetVideoMode(video_mode);

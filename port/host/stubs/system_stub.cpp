@@ -139,7 +139,8 @@ void PsyX_EndScene(void) { PGXP_ClearCache(); trace_frame(); tick(1); }
 #else
 void PsyX_EndScene(void) { tick(1); }
 #endif
-void PsyX_GetPSXWidescreenMappedViewport(struct _RECT16* r) { r->x = 0; r->y = 0; r->w = 320; r->h = g_vmode == MODE_NTSC ? 240 : 256; }
+extern int gPalVersion;
+void PsyX_GetPSXWidescreenMappedViewport(struct _RECT16* r) { r->x = 0; r->y = 0; r->w = 320; r->h = gPalVersion ? 256 : 240; }
 #endif
 void PsyX_UpdateInput(void) {}
 int PsyX_LookupKeyboardMapping(const char*, int def) { return def; }

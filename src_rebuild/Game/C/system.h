@@ -126,18 +126,22 @@ extern DRAW_MODE draw_mode_ntsc;
 // [A] one program for both: chosen at the start, by the game's files
 extern int gPalVersion;
 #define PAL_OR_NTSC(pal, ntsc)	(gPalVersion ? (pal) : (ntsc))
+// [A] fps30 in config.ini: European discs at the American speed. PAL_OR_NTSC is for
+// what the discs hold and the picture; video_mode and VBLANKS_PER_SECOND for the speed
+extern int gForce30Fps;
+#define PAL_AT_30FPS	(gPalVersion && gForce30Fps)
 #elif defined(PAL_VERSION)
 #define PAL_OR_NTSC(pal, ntsc)	(pal)
 #else
 #define PAL_OR_NTSC(pal, ntsc)	(ntsc)
 #endif
 
-#define VBLANKS_PER_SECOND	PAL_OR_NTSC(50, 60)
-
 #ifdef REGION_AUTO
+#define VBLANKS_PER_SECOND	(video_mode == MODE_PAL ? 50 : 60)
 #define SCREEN_H	PAL_OR_NTSC(256, 240)
 #define draw_mode	PAL_OR_NTSC(draw_mode_pal, draw_mode_ntsc)
-#define video_mode	PAL_OR_NTSC(MODE_PAL, MODE_NTSC)
+#define video_mode	(gPalVersion && !gForce30Fps ? MODE_PAL : MODE_NTSC)
+#define picture_mode	PAL_OR_NTSC(MODE_PAL, MODE_NTSC)
 #elif defined(PAL_VERSION)
 #define SCREEN_H	256
 #define draw_mode draw_mode_pal
@@ -147,6 +151,12 @@ extern int gPalVersion;
 #define draw_mode draw_mode_ntsc
 #define video_mode MODE_NTSC
 #endif // PAL
+
+#ifndef REGION_AUTO
+#define VBLANKS_PER_SECOND	PAL_OR_NTSC(50, 60)
+#define PAL_AT_30FPS	0
+#define picture_mode	video_mode
+#endif
 
 // ordering table size 
 #ifdef PSX

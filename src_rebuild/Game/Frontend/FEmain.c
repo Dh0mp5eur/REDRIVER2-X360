@@ -2246,7 +2246,7 @@ int CentreScreen(int bSetup)
 
 		if (feNewPad & MPAD_D_UP)
 		{
-			if (current->disp.screen.y >= screen_limits[video_mode].miny)
+			if (current->disp.screen.y >= screen_limits[picture_mode].miny)
 			{
 				current->disp.screen.y--;
 				last->disp.screen.y--;
@@ -2255,7 +2255,7 @@ int CentreScreen(int bSetup)
 		}
 		else if (feNewPad & MPAD_D_DOWN)
 		{
-			if (current->disp.screen.y <= screen_limits[video_mode].maxy)
+			if (current->disp.screen.y <= screen_limits[picture_mode].maxy)
 			{
 				current->disp.screen.y++;
 				last->disp.screen.y++;
@@ -2264,7 +2264,7 @@ int CentreScreen(int bSetup)
 		}
 		else if (feNewPad & MPAD_D_LEFT)
 		{
-			if (current->disp.screen.x >= screen_limits[video_mode].minx)
+			if (current->disp.screen.x >= screen_limits[picture_mode].minx)
 			{
 				current->disp.screen.x--;
 				last->disp.screen.x--;
@@ -2273,7 +2273,7 @@ int CentreScreen(int bSetup)
 		}
 		else if (feNewPad & MPAD_D_RIGHT)
 		{
-			if (current->disp.screen.x <= screen_limits[video_mode].maxx)
+			if (current->disp.screen.x <= screen_limits[picture_mode].maxx)
 			{
 				current->disp.screen.x++;
 				last->disp.screen.x++;

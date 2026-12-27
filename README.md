@@ -197,6 +197,7 @@ Edit `config.ini` beside `default.xex`, then restart the game. The most useful s
 | `[game]` | `drawDistance` | How far the city is drawn, 441 to 1800 |
 | `[game]` | `fieldOfView` | 128 to 384; 256 is the default |
 | `[game]` | `dynamicLights` | `1` turns on dynamic street lights |
+| `[game]` | `fps30` | European discs only: `1` plays at 30 frames per second instead of 25. The whole game then runs 20% faster, as the American version does. `0`, the original speed, is the default |
 | `[controls_game]` | | Which Xbox button does what: see [Changing the layout](#changing-the-layout) |
 
 The file is shared with REDRIVER2 on PC, so window, keyboard and disc image settings do nothing here. Neither does `languageId`: the language is the console's.
@@ -216,7 +217,6 @@ Nothing here is started or promised.
 
 - **Japanese version.** Its discs would have to be studied first.
 - **Progressive pedals.** The triggers are only on or off, as the game's pedals were buttons. Its driving and its replays would have to change.
-- **30 frames per second in every language.** Only the American version runs at 30; the European ones run at 25. The idea is an option that plays European discs at 30 too. The game would also be 20% faster, like the American one.
 - **More than 30 frames per second.** To be studied, and much harder: the game's speed is tied to its frames, and the console's processor doesn't have the time today.
 - **Better graphics.** To be studied: what the console can add, such as smoother edges, without losing frames.
 
