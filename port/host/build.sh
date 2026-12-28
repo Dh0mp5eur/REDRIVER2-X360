@@ -5,7 +5,7 @@ set -u
 B="$(cd "$(dirname "$0")" && pwd)"
 OUT="${HOST_BUILD:-$B/../../build-host}"
 mkdir -p "$OUT"
-# The menu shows the build's time: the same for both, or their traces differ.
+# The log shows the build's time: the same for both versions.
 export SOURCE_DATE_EPOCH=946684800
 which="${1:-both}"; rc=0
 for pair in le:i686 be:ppc; do

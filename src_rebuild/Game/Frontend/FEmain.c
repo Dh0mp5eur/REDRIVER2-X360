@@ -8,7 +8,6 @@
 #include "C/system.h"
 #include "C/glaunch.h"
 #include "C/mission.h"
-#include "C/time.h"
 #include "C/loadsave.h"
 #include "C/pad.h"
 #include "C/loadview.h"
@@ -812,7 +811,6 @@ void DrawButton(PSXBUTTON* pBtn, int i)
 // [D] [T]
 void DrawScreen(PSXSCREEN *pScr)
 {
-	char version_info[32];
 	int numBtnsToDraw;
 	int i;
 
@@ -822,8 +820,6 @@ void DrawScreen(PSXSCREEN *pScr)
 	
 	if (pScr)
 	{
-		GetTimeStamp(version_info);
-
 		if (iScreenSelect == SCREEN_CUTCITY && (gFurthestMission < 39))
 		{
 			// hide the Director's Cut button
@@ -862,12 +858,6 @@ void DrawScreen(PSXSCREEN *pScr)
 			for (i = 0; i < numBtnsToDraw; i++)
 				DrawButton(&pScr->buttons[i], i);
 		}
-#endif
-
-		// debug version text
-#if defined(_DEBUG) || defined(DEBUG_OPTIONS)
-		FEPrintString(version_info, 40, 16, 0, 128, 128, 0);
-		FEPrintString("--- " GAME_VERSION " ---", 320, 16, 0, 128, 128, 0);
 #endif
 
 		SetTextColour(128, 0, 0);
